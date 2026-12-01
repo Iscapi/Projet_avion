@@ -1,0 +1,257 @@
+<title>Mirage 50 connexions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: dossier technique d'aéromodélisme, lu à l'atelier
+   IDEA un plan de câblage de faisceau : fils aux vraies couleurs, composants à leur vraie place
+   PICTURE vue de dessus à l'échelle avec calques électrique / mécanique / fixations, puis synoptique électrique
+   COLOUR blanc, encre noire, rouge +, ambre signal, bleu SPI, violet phases, vert tringlerie
+   TYPE Figtree 800 + Figtree
+   LAYOUT titre et constat en haut, plan pleine largeur, synoptique, chaînes mécaniques, tables, hypothèses */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#14171c,#e8eaed);--mut:light-dark(#5b6270,#9aa3ae);
+--line:light-dark(#d9dde3,#2c333d);--soft:light-dark(#f3f5f8,#171c23);--plane:light-dark(#eef1f5,#1a2029);
+--red:light-dark(#d62828,#ff5c5c);--sig:light-dark(#c98a00,#ffc233);--spi:light-dark(#0a5cff,#6aa2ff);
+--ph:light-dark(#7b3fe4,#b294ff);--adc:light-dark(#008f8f,#3fd0d0);--mec:light-dark(#00994f,#35d483);
+--fix:light-dark(#6b7480,#8f99a6);--warn:light-dark(#fff4d6,#2e2610);--warnk:light-dark(#7a5300,#ffd27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;max-width:78ch}
+.mut{color:var(--mut)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.plan svg,.syn svg{display:block;width:100%;min-width:820px;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+.bar button{font:600 15px Figtree,sans-serif;min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:center}
+.bar button[aria-pressed=true]{border-color:var(--ink)}
+.bar button[aria-pressed=false]{opacity:.5}
+.bar i{width:18px;height:4px;border-radius:2px;display:inline-block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:22px;height:3px;display:inline-block;border-radius:2px}
+svg text{font-family:Figtree,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+.off{display:none}
+.chains{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.chain{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--soft)}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.links b{font-weight:600;font-size:14px;background:var(--bg);border:1.5px solid var(--mec);border-radius:6px;padding:3px 8px}
+.links em{font-style:normal;color:var(--mec);font-weight:800}
+.chain ul{margin:0;padding-left:18px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.k{white-space:nowrap;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.hyp{background:var(--warn);color:var(--ink)}
+.hyp ol{margin:0;padding-left:22px;max-width:90ch}
+.hyp li{margin-bottom:8px}
+.tag{font-size:12px;font-weight:800;color:var(--warnk);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:600}td.k{white-space:normal}}
+</style>
+
+<section class="band"><div class="wrap">
+<h1>Mirage 50 : toutes les connexions</h1>
+<p class="lead">Une seule source d'énergie (LiPo 3S → ESC), un seul cerveau (ESP32-C3) qui pilote 6 sorties PWM, et quatre chaînes mécaniques : hélice, élevons, train principal, train avant. Tout est placé à l'échelle d'après les docs v3 et la proposition servos du 27/11. Les points <span class="tag">supposé</span> ne figurent pas dans les docs et sont listés en bas.</p>
+
+<div class="bar" role="group" aria-label="Calques">
+<button id="b-el" aria-pressed="true" data-l="el"><i style="background:var(--red)"></i>Électrique</button>
+<button id="b-me" aria-pressed="true" data-l="me"><i style="background:var(--mec)"></i>Mécanique</button>
+<button id="b-fx" aria-pressed="true" data-l="fx"><i style="background:var(--fix)"></i>Fixations</button>
+</div>
+<div class="plan scroll"><svg id="plan" viewBox="-10 -300 900 600" role="img" aria-label="Vue de dessus du Mirage 50 avec câblage, tringleries et fixations"></svg></div>
+<div class="legend">
+<span><i style="background:var(--red)"></i>+ batterie / + 5 V</span><span><i style="background:var(--ink)"></i>masse</span>
+<span><i style="background:var(--ph)"></i>3 phases moteur</span><span><i style="background:var(--sig)"></i>câble servo (signal + 5 V + masse)</span>
+<span><i style="background:var(--spi)"></i>coaxial antenne</span><span><i style="background:var(--adc)"></i>mesure batterie</span>
+<span><i style="background:var(--mec)"></i>tringle / levier / transmission</span><span><i style="background:var(--fix)"></i>clés, goupilles, vis</span>
+</div>
+<p class="mut" style="margin-top:8px;font-size:14px">Vue de dessus, nez à gauche, aile droite en haut, cotes x en mm depuis la pointe du nez. Train dessiné rentré.</p>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Synoptique électrique : 6 sorties PWM, un bus 5 V, une masse commune</h2>
+<p>Le courant fort (≈ 11 A estimés plein gaz) ne fait que batterie → ESC → moteur. Tout le reste vit sur le 5 V du BEC et le 3,3 V de l'ESP32-C3.</p>
+<div class="syn scroll"><svg id="syn" viewBox="0 0 1000 615" role="img" aria-label="Schéma de câblage électrique"></svg></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Chaînes mécaniques</h2>
+<p>Chaque servo pousse une tringle courte ; le moteur entraîne directement l'hélice. Rien n'est encore modélisé pour les leviers en corde à piano : cotes de la proposition du 27/11.</p>
+<div class="chains" id="chains"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div><h2>Liste des liaisons électriques</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>De</th><th>Vers</th><th>Fil / prise</th><th>Note</th></tr></thead><tbody id="tel"></tbody></table></div></div>
+<div><h2>Fixations de structure</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Liaison</th><th>Où</th><th>Moyen</th></tr></thead><tbody id="tfx"></tbody></table></div></div>
+</div></section>
+
+<section class="band hyp"><div class="wrap">
+<h2>Ce que j'ai supposé (absent des docs)</h2>
+<ol id="hyp"></ol>
+</div></section>
+
+<script>
+{
+const S=(t,a,c='')=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${c}</${t}>`;
+const T=(x,y,s,o={})=>S('text',{x,y,'font-size':o.fs||11,'text-anchor':o.a||'start','font-weight':o.w||400,...(o.fill?{style:`fill:${o.fill}`}:{})},s);
+const L=(pts,c,w=1.6,d='')=>S('polyline',{points:pts.map(p=>p[0]+','+(-p[1])).join(' '),fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round',...(d?{'stroke-dasharray':d}:{})});
+const R=(x0,x1,y0,y1,f,s='var(--ink)',o={})=>S('rect',{x:x0,y:-y1,width:x1-x0,height:y1-y0,fill:f,stroke:s,'stroke-width':o.w||1,rx:o.rx||1.5,...(o.d?{'stroke-dasharray':o.d}:{})});
+const C=(x,y,r,f,s='none',w=1)=>S('circle',{cx:x,cy:-y,r,fill:f,stroke:s,'stroke-width':w});
+const lab=(px,py,lx,ly,s,o={})=>L([[px,py],[lx,ly+(ly>py?-3:9)]],'var(--mut)',.7)+T(lx,-ly,s,{a:o.a||'middle',fs:o.fs||11,w:o.w});
+const mirror=f=>f(1)+f(-1);
+
+/* ---------- vue de dessus ---------- */
+const fr=x=>x<175?22*Math.pow(x/175,.55):x<460?23:x<560?23-8*(x-460)/100:15;
+const xs=[];for(let x=0;x<=671;x+=x<175?7:20)xs.push(x);xs.push(671);
+const fus=xs.map(x=>[x,fr(x)]).concat(xs.slice().reverse().map(x=>[x,-fr(x)]));
+let base=S('polygon',{points:[[214,0],[614,250],[657,250],[657,-250],[614,-250]].map(p=>p[0]+','+(-p[1])).join(' '),fill:'var(--plane)',stroke:'var(--line)','stroke-width':1.2});
+base+=mirror(s=>R(621,657,s>0?45:-236,s>0?236:-45,'color-mix(in srgb,var(--mec) 14%,var(--plane))','var(--line)'));
+base+=S('polygon',{points:fus.map(p=>p[0]+','+(-p[1])).join(' '),fill:'var(--plane)',stroke:'var(--mut)','stroke-width':1.2});
+base+=R(457,636,-1.5,1.5,'var(--line)','var(--mut)',{w:.6});
+base+=T(546,-262,'Élevon D',{a:'middle',fs:11,w:600})+T(546,270,'Élevon G',{a:'middle',fs:11,w:600});
+/* axe x */
+base+=L([[0,-286],[671,-286]],'var(--line)',1);
+[0,100,200,300,400,500,600,671].forEach(x=>base+=L([[x,-283],[x,-289]],'var(--mut)',1)+T(x,298,x,{a:'middle',fs:10,fill:'var(--mut)'}));
+base+=L([[398,-30],[398,30]],'var(--ink)',1,'3 3')+T(394,-26,'CG 398',{a:'end',fs:10,w:600});
+/* composants */
+let comp='';
+comp+=R(60,74,-12,12,'color-mix(in srgb,var(--ink) 12%,var(--bg))')+R(75,89,-12,12,'color-mix(in srgb,var(--spi) 20%,var(--bg))');
+comp+=R(98,123,-10,10,'color-mix(in srgb,var(--red) 18%,var(--bg))');
+comp+=R(190,247,-15.5,15.5,'color-mix(in srgb,var(--red) 10%,var(--bg))')+T(218.5,4,'LiPo',{a:'middle',fs:11,w:800});
+comp+=R(671,700,-14,14,'color-mix(in srgb,var(--ph) 22%,var(--bg))');
+const servos=[['S1',153,175,-6,6],['S2',400,412,54,78],['S3',400,412,-78,-54],['S4',500,523,104,116],['S5',500,523,-116,-104]];
+servos.forEach(([n,x0,x1,y0,y1])=>{comp+=R(x0,x1,y0,y1,'color-mix(in srgb,var(--sig) 30%,var(--bg))');});
+comp+=T(164,-9,'S1',{a:'middle',fs:10,w:800})+T(406,-82,'S2',{a:'middle',fs:10,w:800})+T(406,90,'S3',{a:'middle',fs:10,w:800})+T(511,-120,'S4',{a:'middle',fs:10,w:800})+T(511,128,'S5',{a:'middle',fs:10,w:800});
+comp+=lab(68,12,40,70,'ESP32-C3',{w:600})+lab(83,-12,60,-62,'nRF24 PA+LNA',{w:600})+lab(116,10,128,48,'ESC 20 A',{w:600})+lab(690,14,725,40,'Moteur 22xx',{a:'start',w:600});
+/* électrique */
+let el='';
+el+=L([[190,4],[123,4]],'var(--red)',2)+L([[190,-3],[123,-3]],'var(--ink)',2);
+el+=L([[123,-6],[140,-9],[640,-9],[671,-3]],'var(--ph)',1.4)+L([[123,-8],[140,-11.5],[640,-11.5],[671,-6]],'var(--ph)',1.4)+L([[123,-10],[140,-14],[640,-14],[671,-9]],'var(--ph)',1.4);
+el+=L([[98,6],[89,6]],'var(--red)',1.4)+L([[98,1],[89,1]],'var(--ink)',1.4)+L([[98,-5],[89,-5]],'var(--sig)',1.4);
+el+=L([[150,4],[150,10],[92,10],[89,9]],'var(--adc)',1.2);
+el+=L([[153,0],[135,0],[135,15],[89,15]],'var(--sig)',1.6);
+el+=mirror(s=>L([[406,54*s],[406,42*s],[406,19*s],[260,19*s],[260,17*s],[89,17*s]],'var(--sig)',1.6)+L([[511,104*s],[511,42*s],[511,21*s],[265,21*s],[265,19*s]],'var(--sig)',1.6));
+el+=mirror(s=>R(401,411,40*s-3,40*s+3,'var(--bg)','var(--sig)')+R(506,516,40*s-3,40*s+3,'var(--bg)','var(--sig)'));
+el+=L([[82,-12],[82,-22],[400,-22],[400,7]],'var(--spi)',1.3,'4 3')+C(400,7,3.2,'var(--spi)');
+el+=lab(218,-15.5,218,-55,'XT30 → ESC, 18 AWG',{})+lab(560,-14,560,-60,'3 phases ≈ 56 cm, 20 AWG',{});
+el+=lab(400,7,330,110,'Antenne, sortie sur le dos x 400',{})+lab(511,43,470,170,'Prises servos à l\'emplanture',{})+lab(406,-43,320,-120,'Rallonges servos le long du fuselage',{});
+el+=lab(140,10,150,92,'Mesure batterie → GPIO3',{});
+/* mécanique */
+let me='';
+me+=mirror(s=>L([[517,110*s],[614,110*s]],'var(--mec)',2.2)+L([[614,106*s],[621,110*s]],'var(--mec)',2.2)+C(517,110*s,2,'var(--mec)'));
+me+=mirror(s=>L([[418,63*s],[424,52*s],[424,48*s]],'var(--mec)',2.2)+L([[426,48*s],[444,48*s]],'var(--mec)',3)+L([[435,48*s],[435,86*s]],'var(--mec)',2)+C(435,95.6*s,10,'none','var(--mec)',1.8));
+me+=L([[153,0],[150,0]],'var(--mec)',2.2)+L([[150,-9],[150,9]],'var(--mec)',3)+L([[150,0],[106,0]],'var(--mec)',2,'5 3')+R(94,114,-4,4,'none','var(--mec)',{w:1.6});
+me+=L([[701,0],[708,0]],'var(--mec)',3)+C(709,0,4,'var(--mec)')+L([[709,4],[709,89]],'var(--mec)',3)+L([[709,-4],[709,-89]],'var(--mec)',3);
+me+=lab(566,110,570,190,'Tringle Ø1 ≈ 100 mm → guignol',{})+lab(435,-95,330,-175,'Train princ. : levier 8 mm + tringle 20 mm',{})+lab(150,-9,150,-110,'Train avant : rentre vers l\'avant',{});
+me+=lab(709,-89,770,-150,'Hélice 7×4 repliable',{a:'start'})+lab(709,60,770,120,'Propulsive, frein ESC',{a:'start'});
+/* fixations */
+let fx='';
+[172,425].forEach(x=>{fx+=L([[x,-fr(x)],[x,fr(x)]],'var(--fix)',1.4,'4 2');[-14,0,14].forEach(y=>fx+=C(x,y,2,'var(--fix)'));});
+fx+=L([[571,-95],[571,95]],'var(--fix)',2.4)+mirror(s=>L([[380,22*s],[380,62*s]],'var(--fix)',2.4)+L([[450,42*s],[450,147*s]],'var(--fix)',1.2,'4 2')+C(450,75*s,2,'var(--fix)')+C(450,120*s,2,'var(--fix)')+C(465,33*s,3,'none','var(--fix)',1.6)+L([[214+400*42/250,42*s],[657,42*s]],'var(--fix)',1,'2 3'));
+fx+=C(530,0,3,'none','var(--fix)',1.6)+R(143,285,-21.5,21.5,'none','var(--fix)',{d:'6 3'});
+[[150,15],[278,15],[150,-15],[278,-15]].forEach(([x,y])=>fx+=R(x-2,x+2,y-2,y+2,'var(--fix)','none'));
+fx+=R(655,671,-12,12,'color-mix(in srgb,var(--fix) 25%,var(--bg))','var(--fix)');
+fx+=lab(571,-95,600,-150,'Clé arrière : longeron Ø3 × 190',{})+lab(380,-50,320,-72,'Clé avant Ø3 × 40',{})+lab(465,-33,500,-170,'Vis M3 nylon verticale',{})+lab(172,-20,172,-150,'Jonction x 172 (goupilles)',{})+lab(214,21.5,240,60,'Trappe à aimants x 143–285',{})+lab(663,-12,725,-40,'Support moteur, 4 × M3',{a:'start'});
+const plan=document.getElementById('plan');
+plan.innerHTML=base+`<g id="g-fx">${fx}</g><g id="g-el">${el}</g><g id="g-me">${me}</g>`+comp;
+document.querySelectorAll('.bar button').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);document.getElementById('g-'+b.dataset.l).classList.toggle('off',!on);}));
+
+/* ---------- synoptique ---------- */
+const l=(pts,c,w=2.2,d='')=>S('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round',...(d?{'stroke-dasharray':d}:{})});
+const box=(x,y,w,h,t,sub,c)=>S('rect',{x,y,width:w,height:h,rx:8,fill:`color-mix(in srgb,${c} 12%,var(--bg))`,stroke:c,'stroke-width':1.6})+T(x+12,y+24,t,{fs:16,w:800})+(sub?T(x+12,y+42,sub,{fs:13,fill:'var(--mut)'}):'');
+const pin=(x,y,s,a)=>T(x,y+4,s,{fs:12,a});
+const dot=(x,y)=>S('circle',{cx:x,cy:y,r:3.5,fill:'var(--ink)'});
+let g='';
+g+=box(30,40,170,110,'LiPo 3S 850','11,1 V · XT30','var(--red)');
+g+=box(300,30,200,140,'ESC 20 A','BLHeli_S · frein ON · BEC 5 V','var(--red)');
+g+=box(650,40,150,110,'Moteur','22xx ~1400 KV','var(--ph)');
+g+=S('circle',{cx:900,cy:95,r:34,fill:'none',stroke:'var(--mec)','stroke-width':2,'stroke-dasharray':'5 4'})+T(900,92,'Hélice',{a:'middle',fs:13,w:600})+T(900,108,'7×4',{a:'middle',fs:13});
+g+=l([[800,95],[866,95]],'var(--mec)',4)+T(833,85,'axe',{a:'middle',fs:12,fill:'var(--mut)'});
+g+=l([[200,75],[300,75]],'var(--red)',4)+l([[200,120],[300,120]],'var(--ink)',4)+T(250,68,'+ 18 AWG',{a:'middle',fs:12})+T(250,140,'−',{a:'middle',fs:12});
+[65,95,125].forEach((y,i)=>g+=l([[500,y],[650,y]],'var(--ph)',3)+pin(512+i*0,y-8,'ABC'[i],'start'));
+g+=T(575,160,'3 phases (croiser 2 fils)',{a:'middle',fs:12,fill:'var(--mut)'});
+/* bus */
+g+=l([[330,170],[330,230],[760,230],[760,520]],'var(--red)',2.4)+l([[370,170],[370,250],[775,250],[775,520]],'var(--ink)',2.4);
+g+=T(560,222,'Bus +5 V (BEC)',{a:'middle',fs:13,w:600})+T(560,268,'Masse commune',{a:'middle',fs:13,w:600});
+g+=l([[620,230],[620,236]],'var(--red)',2)+l([[612,236],[628,236]],'var(--ink)',2)+l([[612,242],[628,242]],'var(--ink)',2)+l([[620,242],[620,250]],'var(--ink)',2)+T(640,243,'470–1000 µF',{fs:12});
+g+=dot(410,230)+dot(430,250)+dot(620,230)+dot(620,250);
+/* ESP */
+g+=S('rect',{x:390,y:300,width:230,height:260,rx:8,fill:'color-mix(in srgb,var(--ink) 6%,var(--bg))',stroke:'var(--ink)','stroke-width':1.6})+T(505,420,'ESP32-C3',{a:'middle',fs:18,w:800})+T(505,440,'SuperMini',{a:'middle',fs:13,fill:'var(--mut)'});
+g+=l([[410,230],[410,300]],'var(--red)',2)+l([[430,250],[430,300]],'var(--ink)',2)+pin(410,318,'5V','middle')+pin(436,318,'GND','middle');
+g+=l([[460,170],[460,300]],'var(--sig)',2.2)+pin(472,318,'G0','middle')+T(466,195,'signal gaz',{fs:12,fill:'var(--mut)'});
+const lp=[['3V3',335,'var(--red)'],['GND',360,'var(--ink)'],['G4 SCK',385,'var(--spi)'],['G5 MISO',410,'var(--spi)'],['G6 MOSI',435,'var(--spi)'],['G7 CSN',460,'var(--spi)'],['G10 CE',485,'var(--spi)']];
+g+=box(40,320,170,180,'nRF24L01','PA+LNA','var(--spi)');
+lp.forEach(([n,y,c])=>{g+=l([[210,y],[390,y]],c,2)+pin(396,y,n,'start')+pin(204,y,n.replace(/^G\d+ /,''),'end');});
+g+=l([[236,335],[236,345]],'var(--red)',2)+l([[228,345],[244,345]],'var(--ink)',2)+l([[228,350],[244,350]],'var(--ink)',2)+l([[236,350],[236,360]],'var(--ink)',2)+dot(236,335)+dot(236,360)+T(250,352,'10–100 µF',{fs:11});
+g+=l([[70,320],[70,286]],'var(--spi)',2.2)+l([[62,286],[70,272],[78,286]],'var(--spi)',2)+T(86,282,'antenne SMA → dos x 400',{fs:12});
+g+=box(40,515,170,50,'Pont 100 k / 22 k','','var(--adc)');
+g+=l([[30,75],[14,75],[14,590],[125,590],[125,565]],'var(--adc)',2)+l([[210,540],[390,540]],'var(--adc)',2)+pin(396,540,'G3 ADC','start')+T(135,604,'+ batterie (côté XT30)',{fs:12,fill:'var(--mut)'});
+const sv=[['S1 train avant','G20',300,''],['S2 + S3 train principal','G21',360,'câble en Y, miroir'],['S5 élevon gauche','G1',420,''],['S4 élevon droit','G2',480,'']];
+sv.forEach(([n,p,y,sub],i)=>{g+=S('rect',{x:800,y,width:185,height:50,rx:8,fill:'color-mix(in srgb,var(--sig) 14%,var(--bg))',stroke:'var(--sig)','stroke-width':1.6})+T(812,y+22,n,{fs:14,w:800})+T(812,y+40,sub||'micro-servo 5 g',{fs:12,fill:'var(--mut)'});
+g+=l([[620,y+25],[800,y+25]],'var(--sig)',2.2)+pin(614,y+25,p,'end')+l([[760,y+10],[800,y+10]],'var(--red)',1.6)+l([[775,y+40],[800,y+40]],'var(--ink)',1.6)+dot(760,y+10)+dot(775,y+40);
+if(i>0)g+=S('rect',{x:700,y:y+19,width:14,height:12,rx:2,fill:'var(--bg)',stroke:'var(--sig)','stroke-width':1.5});});
+g+=T(707,555,'prise d\'aile',{a:'middle',fs:12,fill:'var(--mut)'})+l([[707,545],[707,525]],'var(--mut)',.8);
+document.getElementById('syn').innerHTML=g;
+
+/* ---------- chaînes ---------- */
+const chains=[
+['Moteur → hélice',['Moteur 22xx','support moteur PETG','axe moteur','cône + support de pales','hélice 7×4 repliable'],['Moteur vissé par 4 × M3 en carré 16 × 16 sur le support (x 671, axe z −3).','Propulsif : vérifier le sens au banc hélice démontée, croiser 2 phases si besoin.','Frein ESC actif : l\'hélice s\'arrête puis se replie avant l\'atterrissage.']],
+['Élevons (S4 droit, S5 gauche)',['Servo x 500–523, y ±110','palonnier, trou à 8 mm','pli en Z','tringle Ø1 ≈ 100 mm','chape / EZ','guignol sous l\'élevon','élevon, charnière x 621'],['Servo couché, axe selon y ; palonnier dans le plan x-z.','Guignol 8–10 mm sous l\'axe de charnière : ±20–25° servo ≈ ±20° de gouverne.','Charnière en adhésif renforcé sur l\'extrados.']],
+['Train principal (S2 droit, S3 gauche)',['Servo x 395–418, y ±66, axe vers l\'arrière','palonnier','tringle en Z ≈ 20 mm','levier 8 mm sur le pivot (x ≈ 424)','jambe Ø1,5, pivot selon x, y ±48','roue Ø20'],['Palonnier et jambe tournent dans le même plan y-z.','Point mort train sorti : les chocs passent dans la tringle, pas dans les pignons.','Rentre vers le saumon, roue couchée dans le puits (y ±95,6).']],
+['Train avant (S1)',['Servo soute x 153–175','palonnier','tringle 15–20 mm','levier vertical 8 mm','jambe Ø1,5, pivot x 150 selon y','roue Ø20'],['Servo couché, axe selon y, sur un berceau à ajouter au modèle.','Rentre vers l\'avant, roue debout dans le nez sous l\'ESC.','Même règle du point mort train sorti.']]];
+document.getElementById('chains').innerHTML=chains.map(([t,ls,ns])=>`<div class="chain"><h3>${t}</h3><div class="links">${ls.map(s=>`<b>${s}</b>`).join('<em>→</em>')}</div><ul>${ns.map(n=>`<li>${n}</li>`).join('')}</ul></div>`).join('');
+
+/* ---------- tables ---------- */
+const sup='<span class="tag">supposé</span>';
+const tel=[
+['var(--red)','Batterie +/−','ESC entrée','XT30, 18 AWG','≈ 11 A plein gaz estimé ; pas d\'interrupteur'+sup],
+['var(--ph)','ESC A/B/C','Moteur','3 × 20 AWG ≈ 56 cm','ESC dans le nez, moteur au bout : fils longs ; balles 2 mm '+sup],
+['var(--red)','ESC BEC 5 V','Bus 5 V + ESP 5V','prise servo de l\'ESC','ou BEC séparé 5 V 3 A ; condensateur 470–1000 µF'],
+['var(--sig)','ESP G0','ESC signal','fil signal de l\'ESC','PWM 50 Hz, 1000–2000 µs, armement à 1000 µs'],
+['var(--red)','ESP 3V3','nRF24 VCC','fil court','10–100 µF soudé au plus près du module'],
+['var(--spi)','ESP G4 / G5 / G6','nRF24 SCK / MISO / MOSI','SPI','fils courts, côte à côte dans le nez'],
+['var(--spi)','ESP G7 / G10','nRF24 CSN / CE','','IRQ non câblée'+sup],
+['var(--spi)','nRF24 SMA','Antenne x 400','coaxial ≈ 33 cm'+sup,'module à x 60–89 et antenne à x 400 : voir hypothèses'],
+['var(--adc)','Batterie +','ESP G3','pont 100 k / 22 k','12,6 V → 2,27 V ; atténuation 11 dB'],
+['var(--sig)','ESP G20','S1 train avant','câble servo ≈ 10 cm','dans la soute'],
+['var(--sig)','ESP G21','S2 + S3','câble en Y + 2 rallonges ≈ 35 cm'+sup,'servos en miroir ; G8 libre si séparés'],
+['var(--sig)','ESP G1 / G2','S5 gauche / S4 droit','rallonges ≈ 45 cm'+sup,'prise à l\'emplanture x 505–517'],
+['var(--ink)','Toutes les masses','Masse commune','','obligatoire : batterie, ESC, ESP, nRF, servos']];
+document.getElementById('tel').innerHTML=tel.map(([c,a,b,w,n])=>`<tr><td class="k" data-l="De"><span><span class="dot" style="background:${c}"></span>${a}</span></td><td data-l="Vers">${b}</td><td data-l="Fil / prise">${w||'—'}</td><td data-l="Note">${n}</td></tr>`).join('');
+const tfx=[
+['Tronçons fuselage','x 172 et 425','9 goupilles carbone Ø3 × 20 + colle'],
+['Tronçons d\'aile','x 450','2 goupilles Ø3 par aile + colle'],
+['Aile ↔ fuselage','y ±42','clé arrière Ø3 × 190 (x 571), clé avant Ø3 × 40 (x 380), vis M3 × 20 nylon verticale (x 465, y ±33)'],
+['Dérive','x 457–636','tenon dans le dos + vis M3 × 40 transversale à x 530'],
+['Trappe / verrière','x 143–285','4 paires d\'aimants 3 × 2 sur rails'],
+['Support moteur','x 671','collé au fuselage_3'+sup+' ; moteur 4 × M3'],
+['Élevons','x 621','charnière adhésive renforcée sur l\'extrados'],
+['Batterie','x 190–247','sangle velcro ou velcro adhésif sur cale de 3 mm'+sup],
+['ESC, ESP32, nRF24','x 60–123','velcro ou adhésif double face ; berceaux non modélisés'+sup],
+['Servos','logements','collés à la colle chaude ou vissés par leurs pattes'+sup],
+['Roues','bout des jambes','bagues d\'arrêt ou rondelle soudée'+sup]];
+document.getElementById('tfx').innerHTML=tfx.map(([a,b,c])=>`<tr><td class="k" data-l="Liaison">${a}</td><td data-l="Où">${b}</td><td data-l="Moyen">${c}</td></tr>`).join('');
+const hyp=[
+'<b>Pas d\'interrupteur</b> : l\'avion se met sous tension en branchant le XT30. Aucune doc n\'en prévoit ; un interrupteur sur 11 A n\'est pas utile à cette taille.',
+'<b>Antenne à x 400, module à x 60–89</b> : les docs placent l\'antenne sur le dos à x 400 mais le nRF24 dans le nez. Il faut donc une rallonge coaxiale u.FL → SMA d\'environ 33 cm, ou bien déplacer le module près de x 400 (6 fils SPI à rallonger). C\'est le seul vrai point à trancher.',
+'<b>BEC</b> : je pars du BEC intégré à l\'ESC (5 V, 2 A). Si l\'ESC choisi n\'en a pas, un BEC séparé 5 V 3 A se branche en parallèle derrière le XT30 et alimente le même bus.',
+'<b>Longueurs de rallonges</b> estimées sur le plan : environ 10 cm pour S1, 35 cm pour S2/S3, 45 cm pour S4/S5 (jusqu\'à l\'ESP dans le nez), avec une prise à l\'emplanture pour démonter les ailes.',
+'<b>Attribution gauche/droite des élevons</b> : le firmware dit GPIO1 = gauche, GPIO2 = droit, et la proposition servos nomme S4 = droit, S5 = gauche. Donc S5 → G1 et S4 → G2.',
+'<b>Position des servos d\'élevons à y ±110 et train principal tourné de 90°</b> : c\'est la proposition du 27/11, toujours à valider ; la notice indique encore y ±79.',
+'<b>IRQ du nRF24 non câblée</b> : elle n\'est pas dans le brochage ; on travaille en scrutation.',
+'<b>Fixations non décrites</b> : support moteur collé, batterie et électronique au velcro, servos collés ou vissés, roues tenues par bague d\'arrêt. Les berceaux ne sont pas encore modélisés.',
+'<b>Connecteurs moteur</b> : balles 2 mm supposées ; à souder directement si l\'on veut gagner du poids.'];
+document.getElementById('hyp').innerHTML=hyp.map(h=>`<li>${h}</li>`).join('');
+}
+</script>
