@@ -1,0 +1,618 @@
+<title>Soufflerie numérique Mirage 50</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : rapport d'essais, lu par un étudiant ingénieur qui construit l'avion
+   IDEA un procès-verbal de soufflerie : on choisit le point d'essai (vitesse) et toute la page bascule
+   PICTURE la coupe CFD horizontale à travers les entrées d'air et la soute, puis le schéma du circuit d'air
+   COLOUR blanc, encre vert-noir, bande d'en-tête vert profond #00463c, vert-lime #e6f5c8, corail #ff6f59 pour les alertes
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop : titre-constat à gauche, sélecteur de vitesse à droite, chiffres clés en ligne, coupe pleine largeur ; téléphone : empilé */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10231f,#e8f1ec);--ink2:light-dark(#55665f,#9fb1aa);--rule:light-dark(#e1e8e4,#26302d);--soft:light-dark(#f2f6f3,#151e1b);--hero:light-dark(#00463c,#062b25);--lime:#e6f5c8;--coral:light-dark(#d8432c,#ff7a63);--acc:light-dark(#00463c,#b4e3c4);--s30:light-dark(#74c095,#2c7a63);--s40:light-dark(#2f9a74,#3fa27a);--s60:light-dark(#0f6e5c,#74c79a);--s80:light-dark(#00463c,#b4e3c4)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.2vw,48px);font-weight:700;max-width:21ch}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700;max-width:30ch}
+h3{font-size:19px;font-weight:600;margin-top:28px}
+p{margin:.6em 0;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--hero);color:#fff}
+.hero p{color:var(--lime)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.speeds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.speeds button{font:inherit;cursor:pointer;border:1px solid rgba(230,245,200,.35);background:transparent;color:#fff;border-radius:8px;padding:8px 12px;min-height:56px;text-align:left}
+.speeds button b{display:block;font:700 20px/1.1 "Inter Tight",Inter,sans-serif;white-space:nowrap}
+.speeds button span{font-size:13px;color:var(--lime)}
+.speeds button[aria-checked=true]{background:var(--lime);color:#00463c;border-color:var(--lime)}
+.speeds button[aria-checked=true] span{color:#00463c}
+.speeds button:hover{border-color:var(--lime)}
+.speeds button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;margin:24px 0 18px;border-top:1px solid rgba(230,245,200,.3)}
+.figs div{padding:10px 14px 4px 0}
+.figs b{display:block;font:600 clamp(24px,2.6vw,32px)/1.1 "Inter Tight",Inter,sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:var(--lime)}
+.plate{margin:0;background:var(--bg);border-radius:8px;padding:6px}
+.plate img,.fig img{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:var(--ink2);margin-top:6px;max-width:80ch}
+.hero figcaption{color:var(--ink2);padding:0 6px 4px}
+.th-d{display:none!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .th-l{display:none!important}:root:not([data-theme=light]) .th-d{display:block!important}}
+:root[data-theme=dark] .th-l{display:none!important}
+:root[data-theme=dark] .th-d{display:block!important}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:20px;align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:20px}
+.fig{margin:18px 0 0}
+.chart{position:relative;height:300px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin:6px 0 2px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+.tip[hidden]{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%;margin-top:10px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--ink2)}
+td.sel,th.sel{background:var(--soft);color:var(--ink);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.warn{color:var(--coral);font-weight:600}
+.note{font-size:14px;color:var(--ink2)}
+.lim{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 28px;margin-top:12px}
+.lim div{border-top:2px solid var(--rule);padding-top:8px}
+.lim b{display:block;font-weight:600}
+code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
+.flow{position:relative;height:250px}
+.flow>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.alt{background:var(--soft)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:14px 28px;margin:16px 0 0;padding:0;list-style:none;counter-reset:k}
+.keys li{counter-increment:k;border-top:2px solid var(--acc);padding-top:8px;font-size:15px}
+.keys li b{display:block;font:600 17px/1.25 "Inter Tight",Inter,sans-serif;margin-bottom:4px}
+.keys li b::before{content:counter(k) ". ";color:var(--ink2)}
+@media(max-width:820px){.top{grid-template-columns:1fr}.g2,.g3{grid-template-columns:1fr}}
+@media(max-width:600px){.wide{overflow-x:auto}.wide img{min-width:660px}table{font-size:13px}th,td{padding:6px 5px}.speeds button{padding:6px 8px}.speeds button b{font-size:17px}.chart{height:260px}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 id="h1">L'air des entrées d'air traverse la soute et ressort sous le nez</h1>
+        <p id="lede"></p>
+      </div>
+      <div class="speeds" role="radiogroup" aria-label="Vitesse de vol">
+        <button role="radio" data-v="30"><b>30 km/h</b><span>décrochage</span></button>
+        <button role="radio" data-v="40"><b>40 km/h</b><span>approche</span></button>
+        <button role="radio" data-v="60"><b>60 km/h</b><span>croisière</span></button>
+        <button role="radio" data-v="80"><b>80 km/h</b><span>vitesse max</span></button>
+      </div>
+    </div>
+    <div class="figs" id="figs"></div>
+    <figure class="plate">
+      <div class="wide"><img class="th-l" data-img="horiz" data-th="clair" alt="Coupe horizontale CFD à travers les entrées d'air et la soute, vitesse de l'air">
+      <img class="th-d" data-img="horiz" data-th="sombre" alt="Coupe horizontale CFD à travers les entrées d'air et la soute, vitesse de l'air"></div>
+      <figcaption id="cap-horiz">Coupe horizontale à mi-hauteur des entrées d'air (z = −4 mm), vue de dessus. Couleur : vitesse de l'air rapportée à la vitesse de vol ; lignes : trajectoires de l'air. Gris : matière de l'avion.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<section class="band alt" id="retenir">
+  <div class="wrap">
+    <h2 id="h-retenir">À retenir pour la construction et les premiers vols</h2>
+    <ol class="keys" id="keys"></ol>
+  </div>
+</section>
+
+<section class="band" id="circuit">
+  <div class="wrap">
+    <h2 id="h-circuit">Circuit interne</h2>
+    <div class="g2">
+      <div>
+        <div class="flow" id="flow"></div>
+        <p class="note">Schéma de côté (pas à l'échelle en hauteur). L'épaisseur des flèches est proportionnelle au débit, avion complet (deux entrées).</p>
+      </div>
+      <div>
+        <p id="p-circuit"></p>
+        <div class="scroll"><table id="t-debits"></table></div>
+        <p class="note">Le calcul est symétrique : il compte un trou d'antenne de chaque côté, alors que l'avion n'en a qu'un (y = +7 mm). Sur l'avion réel, ce débit est donc à diviser par deux.</p>
+      </div>
+    </div>
+    <figure class="fig">
+      <div class="wide"><img class="th-l" data-img="sym" data-th="clair" alt="Coupe CFD dans le plan de symétrie, vitesse de l'air dans la soute">
+      <img class="th-d" data-img="sym" data-th="sombre" alt="Coupe CFD dans le plan de symétrie, vitesse de l'air dans la soute"></div>
+      <figcaption>Plan de symétrie (vue de côté). L'air entre dans la soute par les fenêtres latérales vers x = 300–330 mm, puis se partage : une partie file vers l'avant et sort par le puits du train avant, le reste file vers l'arrière et sort par les trous du support moteur.</figcaption>
+    </figure>
+    <div class="g2">
+      <div>
+        <h3>Débit le long de la soute</h3>
+        <div class="legend" id="lg-axial"></div>
+        <div class="chart" id="c-axial"></div>
+        <p class="note">Débit traversant chaque section de la soute (avion complet). Négatif : l'air va vers le nez. Positif : vers le moteur.</p>
+      </div>
+      <div>
+        <h3>Moteur en marche : modèle 1D calé sur la CFD</h3>
+        <p id="p-moteur" class="note"></p>
+        <div class="scroll"><table id="t-moteur"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="entrees">
+  <div class="wrap">
+    <h2 id="h-entrees">Entrées d'air</h2>
+    <p id="p-entrees"></p>
+    <div class="g2">
+      <figure class="fig">
+        <div class="wide"><img class="th-l" data-img="conduit" data-th="clair" alt="Coupe verticale dans l'axe d'une entrée d'air">
+        <img class="th-d" data-img="conduit" data-th="sombre" alt="Coupe verticale dans l'axe d'une entrée d'air"></div>
+        <figcaption>Coupe verticale dans l'axe de l'entrée droite (y = 29 mm) : demi-cône, conduit, puis fenêtre vers la soute.</figcaption>
+      </figure>
+      <figure class="fig">
+        <img class="th-l" data-img="fenetre" data-th="clair" alt="Coupe transversale au niveau des fenêtres conduit vers soute">
+        <img class="th-d" data-img="fenetre" data-th="sombre" alt="Coupe transversale au niveau des fenêtres conduit vers soute">
+        <figcaption>Coupe transversale à x = 315 mm, vue de face : l'air des deux conduits tourne de 90° pour entrer dans la soute.</figcaption>
+      </figure>
+    </div>
+    <div class="scroll"><table id="t-entrees"></table></div>
+  </div>
+</section>
+
+<section class="band" id="profil">
+  <div class="wrap">
+    <h2 id="h-profil">Profil d'aile</h2>
+    <p id="p-profil"></p>
+    <div class="g2">
+      <div>
+        <h3>Portance du profil (corde moyenne 298 mm)</h3>
+        <div class="legend" id="lg-cl"></div>
+        <div class="chart" id="c-cl"></div>
+        <p class="note">Calcul XFoil 2D. Les courbes s'arrêtent là où XFoil ne converge plus (6 à 8° selon la vitesse) : le décollement part alors du bord d'attaque, ce qu'un profil mince fait brutalement. Le cl maximal du profil vaut donc au moins 0,7 à 0,85.</p>
+      </div>
+      <div>
+        <h3>Polaire : portance contre traînée</h3>
+        <div class="legend" id="lg-cd"></div>
+        <div class="chart" id="c-cd"></div>
+      </div>
+      <div>
+        <h3 id="h-cp">Répartition de pression à l'équilibre</h3>
+        <div class="legend" id="lg-cp"></div>
+        <div class="chart" id="c-cp"></div>
+        <p class="note">Calcul XFoil 2D à la portance qui équilibre le poids (360 g). Axe inversé : la dépression (succion) est en haut.</p>
+      </div>
+      <div>
+        <h3>Où l'écoulement devient turbulent (extrados)</h3>
+        <div class="legend" id="lg-tr"></div>
+        <div class="chart" id="c-tr"></div>
+        <p class="note">Position de la transition laminaire → turbulent sur l'extrados, en fraction de corde (1 = bord de fuite).</p>
+      </div>
+    </div>
+    <div class="g2">
+      <figure class="fig">
+        <img class="th-l" data-img="aile" data-th="clair" alt="Champ de pression autour de l'aile à la corde moyenne">
+        <img class="th-d" data-img="aile" data-th="sombre" alt="Champ de pression autour de l'aile à la corde moyenne">
+        <figcaption>CFD 3D : pression autour de l'aile à y = 91 mm (corde moyenne). Bleu : dépression, rouge : surpression.</figcaption>
+      </figure>
+      <figure class="fig">
+        <img class="th-l" data-img="saumon" data-th="clair" alt="Champ de pression autour de l'aile près du saumon">
+        <img class="th-d" data-img="saumon" data-th="sombre" alt="Champ de pression autour de l'aile près du saumon">
+        <figcaption>Même vue à y = 200 mm, près du saumon (corde 123 mm), où la charge locale est la plus forte.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="aile">
+  <div class="wrap">
+    <h2 id="h-aile">Aile complète et équilibre</h2>
+    <p id="p-aile"></p>
+    <div class="g2">
+      <div>
+        <h3>Vitesse de vol selon l'assiette, avion équilibré</h3>
+        <div class="legend" id="lg-eq"></div>
+        <div class="chart" id="c-eq"></div>
+        <p class="note">Vitesse en palier à laquelle l'avion vole à chaque incidence, élevons braqués pour l'équilibrer (VLM). La queue touche le sol vers 10°.</p>
+      </div>
+      <div>
+        <h3>Portance locale le long de l'envergure</h3>
+        <div class="legend" id="lg-span"></div>
+        <div class="chart" id="c-span"></div>
+        <p class="note">Coefficient de portance local (VLM, avion équilibré). Plus il est haut, plus la zone est proche du décrochage.</p>
+      </div>
+    </div>
+    <div class="scroll"><table id="t-aile"></table></div>
+    <div class="g3">
+      <figure class="fig">
+        <img class="th-l" data-img="cp_dessus" data-th="clair" alt="Pression sur l'extrados vue de dessus">
+        <img class="th-d" data-img="cp_dessus" data-th="sombre" alt="Pression sur l'extrados vue de dessus">
+        <figcaption>Pression sur le dessus de l'avion (CFD).</figcaption>
+      </figure>
+      <figure class="fig">
+        <img class="th-l" data-img="cp_dessous" data-th="clair" alt="Pression sur l'intrados vue de dessous">
+        <img class="th-d" data-img="cp_dessous" data-th="sombre" alt="Pression sur l'intrados vue de dessous">
+        <figcaption>Pression sur le dessous (même orientation que la vue de dessus).</figcaption>
+      </figure>
+      <figure class="fig">
+        <img class="th-l" data-img="tourbillon" data-th="clair" alt="Tourbillons dans un plan transversal derrière l'aile">
+        <img class="th-d" data-img="tourbillon" data-th="sombre" alt="Tourbillons dans un plan transversal derrière l'aile">
+        <figcaption>Plan transversal à x = 700 mm, juste derrière le bord de fuite, vu de l'arrière : perte de pression d'arrêt (sillage, tourbillons de bord d'attaque et de saumon).</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="limites">
+  <div class="wrap">
+    <h2>Ce que ces modèles ne disent pas</h2>
+    <div class="lim" id="lim"></div>
+  </div>
+</section>
+
+<section class="band alt" id="refaire">
+  <div class="wrap">
+    <h2>Refaire les calculs</h2>
+    <p>Tous les scripts sont dans le dépôt, dossier <code>simulation/</code>. Ils lisent directement <code>cao/mirage50.py</code> : une cote modifiée dans le modèle se retrouve dans la simulation.</p>
+    <pre id="cmds"></pre>
+  </div>
+</section>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const SP = D.speeds;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col = v => `var(--s${v})`;
+const f = (x, n = 2) => x == null ? '–' : Number(x).toLocaleString('fr-FR', {minimumFractionDigits: n, maximumFractionDigits: n});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// interpolation linéaire de la colonne iy en fonction de la colonne ix (premier croisement)
+const interp = (pts, x, ix = 0, iy = 1) => {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (a[iy] == null || b[iy] == null || a[ix] === b[ix]) continue;
+    if ((a[ix] - x) * (b[ix] - x) <= 0) return a[iy] + (b[iy] - a[iy]) * (x - a[ix]) / (b[ix] - a[ix]);
+  }
+  return null;
+};
+// profil (XFoil, corde moyenne) : finesse max, traînée mini, cl max, saut de transition, état à l'équilibre
+const pstat = v => {
+  const p = ((D.xfoil['CMA_' + v] || {polar: []}).polar).filter(r => r[2] > 0);
+  if (!p.length) return null;
+  const ld = p.reduce((m, r) => r[1] / r[2] > m.ld ? {ld: r[1] / r[2], a: r[0], cl: r[1]} : m, {ld: 0});
+  const cd = p.reduce((m, r) => r[2] < m.cd ? {cd: r[2], a: r[0]} : m, {cd: 9});
+  const cm = p.reduce((m, r) => r[1] > m.cl ? {cl: r[1], a: r[0]} : m, {cl: -9});
+  const jump = p.find(r => r[0] >= 0 && r[4] < 0.1);
+  const cp = D.xfoil['cp_CMA_' + v] || {};
+  return {ld, cd, cm, jump: jump ? jump[0] : null, a_eq: cp.alpha, cl_eq: cp.cl,
+          xtr_eq: cp.alpha != null ? interp(p, cp.alpha, 0, 4) : null, cd_eq: cp.alpha != null ? interp(p, cp.alpha, 0, 2) : null};
+};
+// vitesse équilibrée pour une assiette donnée (VLM), colonne 3 = sans portance tourbillonnaire
+const v_at = (k, a, iy = 3) => interp(D.equilibre[k].pts, a, 0, iy);
+let V = 40;
+try { const s = localStorage.getItem('mirage-v'); if (SP.includes(+s)) V = +s; } catch (e) {}
+const theme = () => {
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t) return t === 'dark' ? 'sombre' : 'clair';
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair';
+};
+
+/* ---------- graphique en lignes (SVG à taille réelle, survol) ---------- */
+function ticks(a, b, n) {
+  const span = b - a, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(s => span / s <= n) || mag * 10;
+  const out = [];
+  for (let t = Math.ceil(a / step - 1e-9) * step; t <= b + 1e-9; t += step) out.push(+t.toFixed(10));
+  return out;
+}
+function chart(el, cfgFn) {
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+  const draw = () => {
+    const c = cfgFn(); const W = el.clientWidth, H = el.clientHeight;
+    if (!W || !H) return;
+    const m = {l: 52, r: 64, t: 12, b: 40};
+    const X = v => m.l + (v - c.x.min) / (c.x.max - c.x.min) * (W - m.l - m.r);
+    const Y = v => c.y.inv ? m.t + (v - c.y.min) / (c.y.max - c.y.min) * (H - m.t - m.b)
+                           : H - m.b - (v - c.y.min) / (c.y.max - c.y.min) * (H - m.t - m.b);
+    let s = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(c.title || '')}">`;
+    const xt = ticks(c.x.min, c.x.max, W < 520 ? 4 : 7), yt = ticks(c.y.min, c.y.max, 5);
+    yt.forEach(t => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/>` +
+      `<text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="13" fill="var(--ink2)">${f(t, c.y.dec ?? 1)}</text>`);
+    xt.forEach(t => s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle" font-size="13" fill="var(--ink2)">${f(t, c.x.dec ?? 0)}</text>`);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink2)" stroke-opacity=".5"/>`;
+    s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="13" fill="var(--ink2)">${esc(c.x.label)}</text>`;
+    s += `<text x="${m.l - 44}" y="${m.t + 2}" font-size="13" fill="var(--ink2)" transform="rotate(-90 ${m.l - 44} ${m.t + 2})" text-anchor="end">${esc(c.y.label)}</text>`;
+    (c.hl || []).forEach(h => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="var(--ink2)" stroke-dasharray="4 4"/>` +
+      `<text x="${m.l + 6}" y="${Y(h.y) - 6}" font-size="13" fill="var(--ink2)">${esc(h.label)}</text>`);
+    (c.vl || []).forEach(h => s += `<line x1="${X(h.x)}" x2="${X(h.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${h.color || 'var(--ink2)'}" stroke-dasharray="4 4"/>` +
+      `<text x="${X(h.x) + 6}" y="${m.t + 14}" font-size="13" fill="var(--ink)">${esc(h.label)}</text>`);
+    s += `<clipPath id="cp-${el.id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath><g clip-path="url(#cp-${el.id})">`;
+    const order = [...c.series].sort((a, b) => (a.emph ? 1 : 0) - (b.emph ? 1 : 0));
+    order.forEach(se => {
+      if (!se.pts.length) return;
+      const br = se.brk || new Set();
+      const d = se.pts.map((p, i) => `${i && !br.has(i) ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.emph ? 3 : 2}" stroke-opacity="${se.emph || c.noDim ? 1 : .45}" stroke-dasharray="${se.dash || ''}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+    (c.marks || []).forEach(p => s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.color}" stroke="var(--bg)" stroke-width="2"/>` +
+      `<text x="${X(p.x) + 9}" y="${Y(p.y) - 8}" font-size="13" fill="var(--ink)">${esc(p.label)}</text>`);
+    s += `</g>`;
+    const used = [];
+    c.series.filter(se => se.label !== false && se.pts.length).forEach(se => {
+      const p = se.pts[se.pts.length - 1]; let y = Math.max(m.t + 8, Math.min(H - m.b - 6, Y(p[1])));
+      for (let k = 0; k < 12 && used.some(u => Math.abs(u - y) < 15); k++) y += (y > H - m.b - 30 ? -15 : 15);
+      used.push(y);
+      s += `<text x="${Math.min(X(p[0]), W - m.r) + 6}" y="${y + 4}" font-size="13" fill="var(--ink)" font-weight="${se.emph ? 600 : 400}">${esc(se.short || se.name)}</text>`;
+    });
+    s += `<line id="xh-${el.id}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink2)" visibility="hidden"/><g id="dots-${el.id}"></g>`;
+    s += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg>`;
+    el.innerHTML = s; el.appendChild(tip);
+    const svg = el.querySelector('svg'), xh = el.querySelector(`#xh-${el.id}`), dots = el.querySelector(`#dots-${el.id}`);
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
+      const xv = c.x.min + (px - m.l) / (W - m.l - m.r) * (c.x.max - c.x.min);
+      if (xv < c.x.min || xv > c.x.max) return leave();
+      let rows = [], dh = '';
+      c.series.forEach(se => {
+        if (!se.pts.length) return;
+        let best = null;
+        se.pts.forEach(p => { if (!best || Math.abs(p[0] - xv) < Math.abs(best[0] - xv)) best = p; });
+        if (Math.abs(best[0] - xv) > (c.x.max - c.x.min) * 0.06) return;
+        rows.push(`<span style="color:var(--ink2)">${esc(se.name)}</span> <b>${f(best[1], c.y.tipdec ?? 3)}</b> <span style="color:var(--ink2)">à ${f(best[0], c.x.tipdec ?? 1)}</span>`);
+        dh += `<circle cx="${X(best[0])}" cy="${Y(best[1])}" r="4.5" fill="${se.color}" stroke="var(--bg)" stroke-width="2"/>`;
+      });
+      xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.setAttribute('visibility', 'visible');
+      dots.innerHTML = dh;
+      if (!rows.length) { tip.hidden = true; return; }
+      tip.innerHTML = rows.join('<br>'); tip.hidden = false;
+      const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(px + 12, 0), W - tw) + 'px'; tip.style.top = (m.t + 4) + 'px';
+    };
+    const leave = () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); dots.innerHTML = ''; };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', leave);
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el);
+  return draw;
+}
+function legend(id, items) {
+  document.getElementById(id).innerHTML = items.map(it => `<span><i style="background:${it.color};${it.dash ? 'background:repeating-linear-gradient(90deg,' + it.color + ' 0 5px,transparent 5px 8px)' : ''}"></i>${esc(it.name)}</span>`).join('');
+}
+const spLegend = id => legend(id, SP.map(v => ({name: v + ' km/h', color: col(v)})));
+
+/* ---------- schéma du circuit d'air ---------- */
+function drawFlow() {
+  const el = document.getElementById('flow'), W = el.clientWidth, H = el.clientHeight;
+  if (!W) return;
+  const Q = D.cfd[V].Q, pad = 10, sx = (W - 2 * pad) / 716, X = x => pad + x * sx;
+  const zs = Math.min(2.3, H / 110), zc = H * 0.46, Z = z => zc - z * zs;
+  const qmax = Math.max(...SP.map(v => D.cfd[v].Q['fenêtre_soute']));
+  const w = q => 2.5 + 13 * Math.abs(q) / qmax;
+  const body = [[0, 0], [60, 14], [175, 22], [214, 25], [514, 25], [671, 12], [671, -15], [514, -18], [175, -18], [60, -12]];
+  const lab = (x, y, t, a) => {
+    const tw = t.length * 7.2;
+    if (a === 'start') x = Math.min(x, W - tw - 2); else if (a === 'end') x = Math.max(x, tw + 2); else x = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, x));
+    return `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" fill="var(--ink)">${esc(t)}</text>`;
+  };
+  const arrow = (d, q) => `<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${w(q)}" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ar)"/>`;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Schéma du circuit d'air interne">`;
+  s += `<defs><marker id="ar" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.3" markerHeight="2.3" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--acc)"/></marker></defs>`;
+  s += `<path d="M${body.map(p => X(p[0]).toFixed(1) + ',' + Z(p[1]).toFixed(1)).join('L')}Z" fill="var(--soft)" stroke="var(--ink2)" stroke-opacity=".6"/>`;
+  s += `<rect x="${X(200)}" y="${Z(11)}" width="${136 * sx}" height="${Z(-17) - Z(11)}" rx="4" fill="none" stroke="var(--ink2)" stroke-dasharray="3 3"/>`;
+  s += `<rect x="${X(675)}" y="${Z(11)}" width="${30 * sx}" height="${Z(-17) - Z(11)}" rx="3" fill="var(--ink2)" fill-opacity=".35"/>`;
+  s += `<rect x="${X(87)}" y="${Z(-17)}" width="${66 * sx}" height="4" fill="var(--bg)"/>`;
+  s += `<rect x="${X(98)}" y="${Z(15)}" width="${25 * sx}" height="5" rx="1" fill="var(--coral)"/>` + lab(X(110), Z(15) - 8, 'ESC', 'middle');
+  s += arrow(`M${X(150)},${Z(-3)}L${X(298)},${Z(-3)}Q${X(316)},${Z(-3)} ${X(316)},${Z(5)}`, Q['fenêtre_soute']);
+  s += arrow(`M${X(298)},${Z(8)}L${X(150)},${Z(8)}Q${X(124)},${Z(8)} ${X(124)},${Z(-8)}L${X(124)},${Z(-36)}`, Q['puits_train_avant']);
+  s += arrow(`M${X(338)},${Z(8)}L${X(660)},${Z(2)}L${X(712)},${Z(-1)}`, Q['support_moteur']);
+  s += arrow(`M${X(400)},${Z(16)}L${X(400)},${Z(42)}`, Q['trou_antenne']);
+  s += lab(X(268), Z(11) - 26, `entrées d'air ${f(Q['fenêtre_soute'], 1)} L/s`, 'middle');
+  s += lab(X(124), Z(-36) + 22, `puits du train avant ${f(Q['puits_train_avant'], 1)} L/s`, 'start');
+  s += lab(X(712), Z(-17) + 22, `moteur ${f(Q['support_moteur'], 1)} L/s`, 'end');
+  s += lab(X(408), Z(42) + 4, `antenne ${f(Q['trou_antenne'], 1)} L/s`, 'start');
+  s += `</svg>`;
+  el.innerHTML = s;
+}
+
+/* ---------- textes et tableaux dépendant de la vitesse ---------- */
+function render() {
+  document.querySelectorAll('.speeds button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === V)));
+  document.querySelectorAll('img[data-img]').forEach(im => { im.src = `img/${im.dataset.img}_${V}kmh_${im.dataset.th}.webp`; });
+  const c = D.cfd[V], vl = D.vlm[V], tr = vl.sans_tourbillon;
+  const figs = [
+    [`${f(c.alpha, 1)}°`, 'incidence calculée (CFD)'],
+    [f(c.CL, 2), `portance CL (besoin ${f(vl.CL, 2)})`],
+    [f(c.CL / c.CD, 1), 'finesse L/D (élevons au neutre)'],
+    [`${f(c.Q['fenêtre_soute'], 1)} L/s`, "air à travers la soute"],
+    [`${f(c.V_ESC, 1)} m/s`, "air autour de l'ESC"],
+    [`${f(vl.Re / 1000, 0)} k`, 'Reynolds, corde moyenne'],
+  ];
+  document.getElementById('figs').innerHTML = figs.map(x => `<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
+  TXT.forEach(t => { const e = document.getElementById(t[0]); if (e) e.innerHTML = t[1](c, vl, tr); });
+  // tableau des débits
+  const rows = [['Entrées d\'air (2)', 'entree_lèvre'], ['Fenêtres conduit → soute (2)', 'fenêtre_soute'], ['Sortie puits du train avant', 'puits_train_avant'], ['Sortie support moteur', 'support_moteur'], ['Trou d\'antenne', 'trou_antenne']];
+  document.getElementById('t-debits').innerHTML = `<thead><tr><th>Débit (L/s)</th>${SP.map(v => `<th class="${v === V ? 'sel' : ''}">${v} km/h</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td>${SP.map(v => `<td class="num ${v === V ? 'sel' : ''}">${f(D.cfd[v].Q[r[1]], 2)}</td>`).join('')}</tr>`).join('') +
+    `<tr><td>Traînée due à l'air avalé (N)</td>${SP.map(v => `<td class="num ${v === V ? 'sel' : ''}">${f(D.cfd[v].ram_N, 3)}</td>`).join('')}</tr>` +
+    `<tr><td>Traînée totale CFD (N)</td>${SP.map(v => `<td class="num ${v === V ? 'sel' : ''}">${f(D.cfd[v].D_N, 2)}</td>`).join('')}</tr></tbody>`;
+  // moteur en marche
+  const cm = D.circuit.filter(r => r.V === V);
+  document.getElementById('t-moteur').innerHTML = `<thead><tr><th>Régime à ${V} km/h</th><th>Poussée</th><th>Entrées</th><th>Puits</th><th>Moteur</th><th>Air ESC</th><th>ESC</th></tr></thead><tbody>` +
+    cm.map(r => `<tr><td>${esc(r.regime)}</td><td class="num">${f(r.T, 1)} N</td><td class="num">${f(r.Q.entrees, 1)}</td><td class="num">${f(r.Q.puits, 1)}</td><td class="num">${f(r.Q.moteur, 1)}</td><td class="num">${f(r.V_ESC, 1)} m/s</td><td class="num ${r.dT_ESC > 40 ? 'warn' : ''}">${r.dT_ESC ? '+' + f(r.dT_ESC, 0) + ' K' : '–'}</td></tr>`).join('') + '</tbody>';
+  // entrées
+  document.getElementById('t-entrees').innerHTML = `<thead><tr><th></th>${SP.map(v => `<th class="${v === V ? 'sel' : ''}">${v} km/h</th>`).join('')}</tr></thead><tbody>` +
+    [['Part de l\'air capté (MFR)', v => f(D.cfd[v].MFR * 100, 0) + ' %'], ['Pression d\'arrêt récupérée', v => f(D.cfd[v].eta * 100, 0) + ' %'],
+     ['Débit par entrée (L/s)', v => f(D.cfd[v].Q['entree_lèvre'] / 2, 2)], ['Vitesse moyenne dans le conduit (m/s)', v => f(D.cfd[v].Q['conduit_x260'] / 2 / 1000 / 335e-6, 1)],
+     ['Pression dans la soute (Cp, centre)', v => f(D.cfd[v].Cp_soute[1], 2)]]
+      .map(r => `<tr><td>${r[0]}</td>${SP.map(v => `<td class="num ${v === V ? 'sel' : ''}">${r[1](v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  // aile
+  document.getElementById('t-aile').innerHTML = `<thead><tr><th></th>${SP.map(v => `<th class="${v === V ? 'sel' : ''}">${v} km/h</th>`).join('')}</tr></thead><tbody>` +
+    [['CL demandé par le poids', v => f(D.vlm[v].CL, 2)],
+     ['Incidence équilibrée (VLM)', v => D.vlm[v].sans_tourbillon.alpha == null ? '<span class="warn">impossible</span>' : f(D.vlm[v].sans_tourbillon.alpha, 1) + '°'],
+     ['Élevons pour équilibrer', v => D.vlm[v].sans_tourbillon.delta == null ? '<span class="warn">hors débattement</span>' : f(D.vlm[v].sans_tourbillon.delta, 1) + '°'],
+     ['CFD : incidence calculée', v => f(D.cfd[v].alpha, 1) + '°'], ['CFD : CL', v => f(D.cfd[v].CL, 3)], ['CFD : CD', v => f(D.cfd[v].CD, 4)],
+     ['CFD : Cm au CG (x = 398)', v => f(D.cfd[v].Cm, 3)], ['CFD : traînée de frottement', v => f(D.cfd[v].CD_f / D.cfd[v].CD * 100, 0) + ' %']]
+      .map(r => `<tr><td>${r[0]}</td>${SP.map(v => `<td class="num ${v === V ? 'sel' : ''}">${r[1](v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  drawFlow();
+  CH.forEach(d => d());
+}
+
+/* ---------- graphiques ---------- */
+// polaire XFoil (corde moyenne), arrêtée au premier trou côté α > 0 : au-delà, décrochage mal résolu
+const xpol = v => {
+  const r = (D.xfoil['CMA_' + v] || {polar: []}).polar;
+  const i = r.findIndex((p, k) => k && p[0] > 0 && p[0] - r[k - 1][0] > 1.01);
+  return i > 0 ? r.slice(0, i) : r;
+};
+// ruptures de courbe là où XFoil n'a pas convergé (trou de plus de 1° d'incidence)
+const brk = rows => new Set(rows.map((p, i) => i && rows[i][0] - rows[i - 1][0] > 1.01 ? i : -1).filter(i => i > 0));
+const CH = [];
+CH.push(chart(document.getElementById('c-axial'), () => ({
+  title: 'Débit axial dans la soute', x: {min: 80, max: 660, label: 'x (mm)'}, y: {min: Math.min(...SP.map(v => Math.min(...D.cfd[v].axial.map(p => p[1])))) * 1.1, max: Math.max(...SP.map(v => Math.max(...D.cfd[v].axial.map(p => p[1])))) * 1.1, label: 'L/s', dec: 1, tipdec: 2},
+  hl: [{y: 0, label: ''}],
+  series: SP.map(v => ({name: v + ' km/h', color: col(v), emph: v === V, pts: D.cfd[v].axial}))})));
+CH.push(chart(document.getElementById('c-cl'), () => ({
+  title: 'cl(α)', x: {min: -5, max: 10, label: 'incidence α (°)'}, y: {min: -0.6, max: 1.0, label: 'cl', dec: 1},
+  series: SP.map(v => ({name: v + ' km/h', color: col(v), emph: v === V, pts: xpol(v).map(p => [p[0], p[1]]), brk: brk(xpol(v))})),
+  marks: (D.xfoil['cp_CMA_' + V] && D.xfoil['cp_CMA_' + V].alpha != null) ? [{x: D.xfoil['cp_CMA_' + V].alpha, y: D.xfoil['cp_CMA_' + V].cl, color: 'var(--acc)', label: 'équilibre'}] : []})));
+CH.push(chart(document.getElementById('c-cd'), () => ({
+  title: 'polaire', x: {min: 0, max: 0.04, label: 'cd', dec: 2, tipdec: 4}, y: {min: -0.6, max: 1.0, label: 'cl', dec: 1},
+  series: SP.map(v => ({name: v + ' km/h', color: col(v), emph: v === V, pts: xpol(v).map(p => [p[2], p[1]]), brk: brk(xpol(v)), label: false}))})));
+CH.push(chart(document.getElementById('c-cp'), () => {
+  const cp = D.xfoil['cp_CMA_' + V];
+  const pts = cp ? cp.cp : [];
+  const up = [], lo = []; let le = pts.length ? pts.reduce((a, p, i) => p[0] < pts[a][0] ? i : a, 0) : 0;
+  pts.forEach((p, i) => (i <= le ? up : lo).push(p));
+  return {title: 'Cp', x: {min: 0, max: 1, label: 'x / corde', dec: 1, tipdec: 2}, y: {min: -1.6, max: 1.0, inv: true, label: 'Cp', dec: 1}, noDim: true,
+    series: [{name: 'extrados', color: 'var(--s80)', pts: up.slice().sort((a, b) => a[0] - b[0]), emph: true}, {name: 'intrados', color: 'var(--s30)', pts: lo.slice().sort((a, b) => a[0] - b[0])}]};
+}));
+CH.push(chart(document.getElementById('c-tr'), () => ({
+  title: 'transition', x: {min: -2, max: 10, label: 'incidence α (°)'}, y: {min: 0, max: 1, label: 'x_tr / corde', dec: 1},
+  series: SP.map(v => { const r = xpol(v).filter(p => p[0] >= -2); return {name: v + ' km/h', color: col(v), emph: v === V, pts: r.map(p => [p[0], p[4]]), brk: brk(r), label: false}; })})));
+CH.push(chart(document.getElementById('c-eq'), () => {
+  const e = D.equilibre;
+  const mk = (k, i) => e[k].pts.filter(p => p[i] != null && p[i] < 120).map(p => [p[0], p[i]]);
+  return {title: 'équilibre', x: {min: 0, max: 25, label: 'assiette / incidence (°)'}, y: {min: 20, max: 100, label: 'km/h', dec: 0, tipdec: 1}, noDim: true,
+    hl: [{y: V, label: `${V} km/h`}], vl: [{x: 10, label: 'queue au sol', color: 'var(--coral)'}],
+    series: [{name: `CG x = ${f(e.CG_398.x_cg, 0)} mm`, short: 'CG 398', color: 'var(--s80)', emph: true, pts: mk('CG_398', 3)},
+             {name: `CG x = ${f(e.CG_marge12.x_cg, 0)} mm (marge 12 %)`, short: 'CG ' + f(e.CG_marge12.x_cg, 0), color: 'var(--s40)', pts: mk('CG_marge12', 3)}]};
+}));
+CH.push(chart(document.getElementById('c-span'), () => ({
+  title: 'cl local', x: {min: 0, max: 250, label: 'y (mm, depuis l\'axe)'}, y: {min: 0, max: 1.0, label: 'cl local', dec: 1},
+  series: SP.filter(v => D.vlm[v].sans_tourbillon.load.length).map(v => ({name: v + ' km/h', color: col(v), emph: v === V, pts: D.vlm[v].sans_tourbillon.load}))})));
+['lg-axial', 'lg-cl', 'lg-cd', 'lg-tr'].forEach(spLegend);
+legend('lg-span', SP.filter(v => D.vlm[v].sans_tourbillon.load.length).map(v => ({name: v + ' km/h', color: col(v)})));
+legend('lg-cp', [{name: 'extrados', color: 'var(--s80)'}, {name: 'intrados', color: 'var(--s30)'}]);
+legend('lg-eq', [{name: `CG actuel x = ${f(D.equilibre.CG_398.x_cg, 0)} mm`, color: 'var(--s80)'}, {name: `CG x = ${f(D.equilibre.CG_marge12.x_cg, 0)} mm (marge 12 %)`, color: 'var(--s40)'}]);
+
+/* ---------- textes ---------- */
+const TXT = [
+  ['lede', (c, vl, tr) => {
+    const Q = c.Q, qin = Q['fenêtre_soute'], pp = Math.round(Q['puits_train_avant'] / qin * 100);
+    const trim = tr.alpha == null ? `À cette vitesse, les élevons ne suffisent pas à équilibrer l'avion avec le centrage actuel (x = 398 mm).`
+      : `Pour voler équilibré à cette vitesse, il faut ${f(tr.alpha, 0)}° d'incidence et ${f(-tr.delta, 0)}° d'élevons vers le haut${-tr.delta >= 5 ? ', car le centrage est très avant' : ''}.`;
+    return `À ${V} km/h, ${f(qin, 1)} L/s d'air entrent par les deux entrées, traversent la soute et en ressortent à ${pp} % par le puits du train avant. ${trim}`;
+  }],
+  ['h-circuit', () => `La soute est un conduit traversant : l'air ressort surtout sous le nez`],
+  ['p-circuit', (c) => {
+    const Q = c.Q, qin = Q['fenêtre_soute'], pc = k => Math.round(Q[k] / qin * 100);
+    return `À ${V} km/h, les fenêtres des conduits font passer <b>${f(qin, 1)} L/s</b> dans la soute. ${pc('puits_train_avant')} % ressort par le puits du train avant (726 mm², ouvert), ${pc('support_moteur')} % par les trous du support moteur et ${pc('trou_antenne')} % par le trou d'antenne (compté deux fois, voir la note du tableau). ` +
+      `Le débit suit la vitesse de vol : il est proportionnel à V. Cet air ralenti puis rejeté coûte au plus ${f(c.ram_N, 3)} N de traînée, soit jusqu'à ${f(c.ram_N / c.D_N * 100, 0)} % de la traînée totale calculée. Si la traînée compte plus que le refroidissement, des fenêtres plus petites réduiraient ce coût.`;
+  }],
+  ['p-moteur', (c) => {
+    const r = D.circuit.filter(x => x.V === V), off = r[0], full = r[2], cr = r[1];
+    const vv = D.variantes.filter(x => x.V === V), shut = vv[2];
+    return `L'hélice aspire un peu plus d'air par le support moteur à plein gaz (${f(off.Q.moteur, 2)} → ${f(full.Q.moteur, 2)} L/s), sans changer le reste du circuit. ` +
+      `L'air reste lent autour de l'ESC (${f(cr.V_ESC, 1)} m/s) : en croisière il chauffe d'environ ${f(cr.dT_ESC, 0)} K au-dessus de l'air extérieur. À plein gaz il tendrait vers +${f(full.dT_ESC, 0)} K, mais il lui faut environ ${f(full.tau / 60, 0)} min pour s'en approcher. ` +
+      `Si le puits est fermé par une trappe, le débit tombe à ${f(shut.Q, 1)} L/s et l'ESC n'est presque plus ventilé.`;
+  }],
+  ['h-entrees', () => `Les entrées d'air n'avalent que la moitié de l'air qui se présente`],
+  ['p-entrees', (c) => `Le circuit est étroit en aval (fenêtres, puits, trous moteur), donc chaque entrée n'avale que ${f(c.MFR * 100, 0)} % de l'air qui arrive sur sa section ; le reste la contourne. ` +
+     `Dans le conduit, l'air ralentit à environ ${f(c.Q['conduit_x260'] / 2 / 1000 / 335e-6 / (V / 3.6), 1)} fois la vitesse de vol et garde ${f(c.eta * 100, 0)} % de sa pression dynamique. Un tourbillon occupe le fond du conduit, derrière la fenêtre (x 315–336 mm), et l'écoulement décolle un peu sur le dessus de la lèvre. C'est sans conséquence pour un circuit de refroidissement.`],
+  ['h-profil', () => `Le profil reste laminaire en croisière ; à basse vitesse, la transition saute au bord d'attaque`],
+  ['p-profil', (c, vl) => {
+    const s = pstat(V);
+    if (!s) return '';
+    const p = xpol(V), cl_j = s.jump != null ? interp(p, s.jump, 0, 1) : null, x0 = interp(p, 0, 0, 4);
+    const after = s.xtr_eq != null && s.xtr_eq < 0.1;
+    return `Le profil imprimé est un MH 46 aminci à 65 % (7,4 % d'épaisseur). À ${V} km/h, la corde moyenne travaille à Re ≈ ${f(vl.Re / 1e3, 0)} 000. ` +
+      `Aux faibles portances, l'intrados reste laminaire sur toute la corde et l'extrados jusqu'à ${f(x0 * 100, 0)} % : la traînée du profil descend à cd = ${f(s.cd.cd, 4)}. ` +
+      `Vers α ≈ ${f(s.jump, 1)}° (cl ≈ ${f(cl_j, 2)}), la transition de l'extrados saute d'un coup au bord d'attaque et la traînée monte nettement. La meilleure finesse du profil, ${f(s.ld.ld, 0)}, est juste avant ce saut. ` +
+      `À l'équilibre (cl = ${f(s.cl_eq, 2)} en moyenne sur l'aile), XFoil donne α = ${f(s.a_eq, 1)}°, cd = ${f(s.cd_eq, 4)} et une transition à ${f(s.xtr_eq * 100, 0)} % de la corde` +
+      (after ? ` : on est déjà au-delà du saut, et la traînée du profil vaut ${f(s.cd_eq / s.cd.cd, 1)} fois son minimum.` : `.`) +
+      ` Le moment cm reste légèrement positif (+0,01 environ) : c'est l'effet « reflex » recherché pour une aile volante.`;
+  }],
+  ['h-cp', () => `Répartition de pression à l'équilibre, ${V} km/h`],
+  ['h-aile', () => `Le foyer est plus en arrière que prévu : l'avion est très stable mais atterrit vite`],
+  ['p-aile', (c, vl, tr) => {
+    const m = D.meta, mg = (m.x_np_cfd - m.x_cg) / m.MAC * 100;
+    const v10 = v_at('CG_398', 10), v10b = v_at('CG_marge12', 10), xb = D.equilibre.CG_marge12.x_cg;
+    const eq = tr.alpha == null
+      ? `À ${V} km/h, aucun équilibre n'est possible avec ce centrage : même à 25° d'incidence, les élevons relevés retirent trop de portance.`
+      : `À ${V} km/h, l'équilibre demande ${f(tr.alpha, 1)}° d'incidence et ${f(-tr.delta, 1)}° d'élevons vers le haut.`;
+    return `Les quatre calculs CFD de l'avion complet placent le foyer à x ≈ <b>${f(m.x_np_cfd, 0)} mm</b> (pente du moment de tangage en fonction de la portance), et le VLM de l'aile seule à ${f(m.x_np_vlm, 0)} mm. ` +
+      `Le bilan de centrage l'avait estimé à ${f(m.x_np_modele, 0)} mm (25 % de la corde moyenne), mais pour un delta d'allongement 2 le foyer est plus loin, vers 35 % de la corde moyenne. ` +
+      `Avec le CG à ${f(m.x_cg, 0)} mm, la marge statique est donc d'environ <b>${f(mg, 0)} %</b> et non 12 %. ${eq} ` +
+      `La queue touche le sol vers 10° d'assiette : l'avion équilibré touche des roues vers <b>${f(v10, 0)} km/h</b> avec ce centrage, contre ${f(v10b, 0)} km/h avec un CG à ${f(xb, 0)} mm (marge 12 % au foyer VLM). L'effet de sol, non compté, abaisse un peu ces valeurs.`;
+  }],
+];
+/* ---------- à retenir (indépendant de la vitesse choisie : croisière 60 km/h) ---------- */
+{
+  const c = D.cfd[60], Q = c.Q, qin = Q['fenêtre_soute'], m = D.meta;
+  const shut = D.variantes.find(x => x.V === 60 && /fermé/.test(x.variante));
+  const mg = (m.x_np_cfd - m.x_cg) / m.MAC * 100, v10 = v_at('CG_398', 10);
+  const ps = pstat(60);
+  const K = [
+    [`Le puits du train avant est la sortie d'air de la soute`,
+     `En croisière (60 km/h), ${f(qin, 1)} L/s traversent la soute et ${f(Q['puits_train_avant'] / qin * 100, 0)} % ressortent par le puits du train avant. Il faut le laisser ouvert : une trappe étanche ferait tomber le débit à ${f(shut.Q, 1)} L/s.`],
+    [`L'ESC serait mieux ventilé entre les fenêtres`,
+     `Dans le nez (x 100–125 mm), l'air autour de l'ESC ne circule qu'à ${f(c.V_ESC, 1)} m/s. Entre les deux fenêtres (x 300–340 mm), il passe à ${f(c.V_fen, 1)} m/s. Si la place le permet, y mettre l'ESC raccourcit aussi les fils moteur d'environ 20 cm et recule le CG d'environ 3 mm.`],
+    [`Pas besoin de lest dans le nez`,
+     `Le foyer calculé est à x ≈ ${f(m.x_np_cfd, 0)} mm (CFD) et ${f(m.x_np_vlm, 0)} mm (VLM), pas ${f(m.x_np_modele, 0)} mm. Avec le CG à ${f(m.x_cg, 0)} mm, la marge statique est d'environ ${f(mg, 0)} % : l'avion est déjà très stable. Premiers vols au CG actuel, puis reculer la batterie (jusqu'à +40 mm, CG ≈ 406 mm) en vérifiant au vol plané.`],
+    [`L'atterrissage sera plus rapide que prévu`,
+     `Centré à ${f(m.x_cg, 0)} mm, l'avion équilibré à 10° d'assiette (queue au sol) vole vers ${f(v10, 0)} km/h, et 30 km/h n'est pas atteignable en palier. Il faut une piste assez longue et une approche vers 45 à 50 km/h.`],
+    (() => {
+      const p6 = xpol(60), x60 = interp(p6, pstat(60).a_eq, 0, 4);
+      const lmax = Math.max(...D.vlm[40].sans_tourbillon.load.map(l => l[1]));
+      return [`Le profil est à l'aise en croisière, moins à basse vitesse`,
+        `À 60 km/h (cl ≈ ${f(pstat(60).cl_eq, 2)}), l'extrados reste laminaire sur environ ${f(x60 * 100, 0)} % de la corde : c'est le meilleur régime du profil. Au-delà de cl ≈ 0,45, la transition saute au bord d'attaque et la traînée monte. À 40 km/h, c'est déjà le cas vers les saumons (cl local jusqu'à ${f(lmax, 2)}), qui approchent aussi du décrochage : en approche, éviter les virages serrés.`];
+    })(),
+  ];
+  document.getElementById('keys').innerHTML = K.map(k => `<li><b>${k[0]}</b>${k[1]}</li>`).join('');
+}
+document.getElementById('lim').innerHTML = [
+  ['CFD stationnaire et turbulente', "OpenFOAM simpleFoam, modèle k-ω SST avec lois de paroi. À ces nombres de Reynolds (1,6 à 4,4 × 10⁵) l'écoulement réel reste en partie laminaire : le frottement, donc la traînée, est surestimé, et les bulles de décollement laminaire ne sont pas vues. Débits et pressions internes : ±15 % environ."],
+  ['Maillage de 1,3 million de mailles', "Mailles de 0,8 à 1,6 mm contre la paroi, sans couches de prismes. Les bords d'attaque minces, le saumon (corde 43 mm) et le bord de fuite de 0,8 mm sont grossièrement décrits : pics de dépression et tourbillon de bord d'attaque sous-estimés."],
+  ['Demi-avion, élevons au neutre, sans hélice', "Calcul symétrique (pas de dérapage) : le trou d'antenne, à y = +7 mm, est compté deux fois. Élevons non braqués dans la CFD ; l'équilibre et le braquage viennent du VLM. L'hélice est traitée à part, par le modèle 1D."],
+  ['Intérieur vide et étanche', "La CFD ne contient ni batterie, ni ESC, ni servos, ni fils, et suppose les jonctions et la trappe étanches. La soute réelle est plus encombrée : le débit réel sera plutôt plus faible, de l'ordre de 10 à 30 %."],
+  ["XFoil, c'est du 2D", "Transition par la méthode eᴺ (Ncrit 9, air calme). Une aile à 58° de flèche a un écoulement transversal que XFoil ignore : la transition réelle est plus précoce et, aux fortes incidences, un tourbillon de bord d'attaque se forme."],
+  ['VLM linéaire', "Pas de décrochage. La portance tourbillonnaire est encadrée (0 ou 50 % de l'analogie de Polhamus). Efficacité des élevons par la théorie des profils minces. L'effet de sol, qui aide à l'atterrissage, n'est pas compté."],
+  ['Modèle 1D et thermique', "Soute réduite à un seul nœud, coefficients de débit calés sur la CFD. Aspiration de l'hélice au moyeu estimée à 50 % de celle du disque. Pertes de l'ESC (≈ 1,7 W à 11 A, 0,4 W en croisière) et surface d'échange (≈ 10 cm²) : ordres de grandeur."],
+  ["Rien ne remplace l'essai", "Aucun de ces chiffres n'est mesuré. À vérifier : un vol plané lancé main (centrage), un essai au wattmètre (courant, échauffement de l'ESC), et un brin de laine collé dans la soute ou sous le nez pour voir le sens de l'air."],
+].map(l => `<div><b>${l[0]}</b>${l[1]}</div>`).join('');
+document.getElementById('cmds').textContent = `# Ubuntu 24.04 : sudo apt install openfoam xfoil ; pip install cadquery trimesh shapely pyvista scipy matplotlib
+cd simulation
+./lancer_tout.sh            # tout : géométrie, maillage, 4 calculs CFD, XFoil, VLM, modèle 1D, figures, page (~2 h, 4 cœurs)
+
+# ou étape par étape
+python3 geom_cfd.py resultats/geom                         # STL étanche de l'avion (depuis cao/mirage50.py)
+python3 cfd/make_case.py run resultats/cfd_40 40 8.5       # un cas OpenFOAM : 40 km/h, 8,5° d'incidence
+python3 cfd/post_cfd.py resultats/cfd_40 40 8.5 resultats/post
+python3 profil_xfoil.py resultats/xfoil 4                  # polaires et Cp du profil (4 XFoil en parallèle)
+python3 aile_vlm.py resultats/vlm                          # équilibre, foyer, répartition de portance
+python3 circuit_interne.py resultats/post resultats/post   # modèle 1D : hélice, refroidissement`;
+
+document.querySelectorAll('.speeds button').forEach(b => b.addEventListener('click', () => {
+  V = +b.dataset.v; try { localStorage.setItem('mirage-v', V); } catch (e) {} render();
+}));
+document.querySelector('.speeds').addEventListener('keydown', e => {
+  const i = SP.indexOf(V);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { V = SP[(i + (e.key === 'ArrowRight' ? 1 : SP.length - 1)) % SP.length]; render(); document.querySelector(`.speeds button[data-v="${V}"]`).focus(); }
+});
+new ResizeObserver(drawFlow).observe(document.getElementById('flow'));
+render();
+}
+</script>

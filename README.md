@@ -15,6 +15,7 @@ moteur propulsif, radio maison ESP32-C3 + nRF24.
 | [05_MAQUETTE.md](docs/05_MAQUETTE.md) | Maquette d'aspect réduite imprimable (1:3, 1:4, 1:5) |
 | [06_MASSE_CENTRAGE.md](docs/06_MASSE_CENTRAGE.md) | Bilan de masse, centrage, vitesses mini, virage |
 | [07_COUT_PERFORMANCES.md](docs/07_COUT_PERFORMANCES.md) | Coût et performances estimés |
+| [simulation/index.html](docs/simulation/index.html) | Simulation aérodynamique (CFD, XFoil, VLM) : circulation de l'air, entrées d'air, profil, équilibre |
 
 > Note : 00 et 03 indiquent encore les servos d'élevons à y = ±79. Le modèle `cao/mirage50.py`
 > applique la proposition de `04_SERVOS.md` (y = ±110), en attente de validation.
@@ -25,6 +26,12 @@ moteur propulsif, radio maison ESP32-C3 + nRF24.
 - `maquette.py` : maquette pleine à l'échelle réduite (importe `mirage50.py`).
 
 Dépendances : `pip install cadquery trimesh`.
+
+## Simulation (`simulation/`)
+
+Soufflerie numérique construite à partir de `cao/mirage50.py` : CFD OpenFOAM de l'avion complet (intérieur compris)
+à 30, 40, 60 et 80 km/h, polaires XFoil du profil, VLM de l'aile pour l'équilibre, modèle 1D du circuit d'air interne.
+Résultats dans [docs/simulation/index.html](docs/simulation/index.html) ; mode d'emploi dans [simulation/README.md](simulation/README.md).
 
 ## Maquette (`maquette/`)
 
