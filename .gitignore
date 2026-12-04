@@ -1,2 +1,6 @@
 cao/export/
 __pycache__/
+
+# simulation
+simulation/build/
+simulation/resultats/
