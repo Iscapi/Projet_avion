@@ -3,6 +3,8 @@
 Avion RC de 50 cm d'envergure, style Mirage 2000, imprimé en 3D (12 pièces, plateau 256 mm),
 moteur propulsif, radio maison ESP32-C3 + nRF24.
 
+Voir le [récapitulatif du projet](RECAPITULATIF.md) (état, décisions, points ouverts).
+
 ## Documents (`docs/`)
 
 | Fichier | Contenu |
