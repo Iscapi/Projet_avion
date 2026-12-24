@@ -144,6 +144,20 @@ NGS_BOX = (((155.3, 164.3), (-15.2, 0.0), (-7.0, 14.2)),    # servo de train ava
 MG_WELL_IN = 3.0                # puits de roue prolongé vers l'emplanture : la roue entre en biais
 MG_PLUG_X = (400.0, 412.0)
 
+# ----------------------------------------------------------------------------
+# VARIANTE « dessus » (MIRAGE_VARIANTE=dessus python3 mirage50.py) :
+#  - servos d'élevons logés et commandés par l'extrados (dessous lisse) ;
+#  - trains à ressort en corde à piano Ø2, paliers rapportés en PETG.
+# ----------------------------------------------------------------------------
+DESSUS = os.environ.get("MIRAGE_VARIANTE", "") == "dessus"
+SERVO_TOP_Z = -12.7             # fond du logement de servo, ouvert vers le haut
+if DESSUS:
+    PIVOT_D = 2.2
+    NG_SLOT = 13.6
+    WING_CUT_X = 482.0          # jonction reculée : le puits de roue passe à x 446-470
+MGR_X, MGR_WHEEL_X = (426.6, 456.0), 458.0    # platine de train, essieu (bras tiré)
+MGR_Y, MGR_Z = (42.0, 53.7, 62.2), (-1.3, -13.4)
+
 # Support moteur (moteur 22xx : 4 trous M3 en carré 16x16)
 MOUNT_D, MOUNT_T, SPIGOT_L = 32.0, 4.0, 8.0
 MOUNT_SQUARE = 16.0
@@ -480,7 +494,8 @@ def build():
     for s in (1, -1):
         for (xa, xb), ys_ in ((SERVO_X, SERVO_BODY_Y), (SERVO_TAB_X, SERVO_TAB_Y), (SERVO_ARM_X, SERVO_ARM_Y)):
             y0, y1 = sorted((s * ys_[0], s * ys_[1]))
-            body = body.cut(box(xa, xb, y0, y1, -300, zl + SERVO_H))
+            body = body.cut(box(xa, xb, y0, y1, SERVO_TOP_Z, 300) if DESSUS
+                            else box(xa, xb, y0, y1, -300, zl + SERVO_H))
 
     # sortie d'antenne, perçage tube de Pitot, repères de centrage
     body = body.cut(cyl((ANTENNA_X, ANTENNA_Y, 0.0), ANTENNA_D, 100, (0, 0, 1)))
@@ -492,10 +507,11 @@ def build():
 
     # ---- train avant : paliers sur le plancher, puits ouvert sous le nez ----
     ng_leg = NG_PIVOT_Z - (FLAT_Z - NOSE_GEAR_H) - WHEEL_D / 2
-    for s in (1, -1):
+    for s in () if DESSUS else (1, -1):     # variante : paliers rapportés, collés sur le plancher
         y0, y1 = sorted((s * NG_BLOCK_Y[0], s * NG_BLOCK_Y[1]))
         body = body.fuse(box(NG_X - 5, NG_X + 5, y0, y1, FLAT_Z, NG_PIVOT_Z + 4).intersect(fuse_solid()))
-    body = body.cut(cyl((NG_X, -NG_BLOCK_Y[1] - 1, NG_PIVOT_Z), PIVOT_D, 2 * NG_BLOCK_Y[1] + 2, (0, 1, 0)))
+    if not DESSUS:
+        body = body.cut(cyl((NG_X, -NG_BLOCK_Y[1] - 1, NG_PIVOT_Z), PIVOT_D, 2 * NG_BLOCK_Y[1] + 2, (0, 1, 0)))
     body = body.cut(box(NG_X - ng_leg - WHEEL_D / 2 - 2, NG_X + 3, -NG_SLOT / 2, NG_SLOT / 2,
                         -300, NG_PIVOT_Z + WHEEL_D / 2 + 1.5))
 
@@ -508,13 +524,27 @@ def build():
     mg_leg = mg_z - (FLAT_Z - MAIN_GEAR_H) - WHEEL_D / 2
     zg = wing_mid_z(sum(MGS_X) / 2, JOINT_Y)
     for s in (1, -1):
-        body = body.cut(cyl((MG_X - 9, s * MG_Y, mg_z), PIVOT_D, 18, (1, 0, 0)))          # axe
-        y0, y1 = sorted((s * (MG_Y - 2), s * (MG_Y + mg_leg)))
-        body = body.cut(box(MG_X - 2, MG_X + 2, y0, y1, -300, mg_z + 1.5))                # rainure de jambe
+        def cut_y(xa, xb, ya, yb, z1):
+            ya, yb = sorted((s * ya, s * yb))
+            return box(xa, xb, ya, yb, -300, z1)
         yw = s * (MG_Y + mg_leg)
-        # puits : la roue rentrée est couchée, centrée à la hauteur du pivot
-        body = body.cut(cyl((MG_X, yw, -300), WHEEL_D + 2, 300 + mg_z + WHEEL_W / 2 + 1, (0, 0, 1)))
-        body = body.cut(cyl((MG_X, yw - s * MG_WELL_IN, -300), WHEEL_D + 2, 300 + mg_z, (0, 0, 1)))
+        if DESSUS:
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[1], MGR_Z[0]))          # platine : paliers
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[2], MGR_Z[1]))          # platine : semelle collée
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], 57.0, -9.0))                  # platine : renfort semelle/paliers
+            body = body.cut(cut_y(437.6, 444.6, MG_Y - 2, 72.0, mg_z + 1.6))      # jambe
+            body = body.cut(cut_y(437.6, 451.6, 68.5, 90.0, mg_z + 1.6))          # ressort
+            body = body.cut(cut_y(439.6, 460.0, 83.0, 97.0, mg_z + 1.6))          # bras
+            for dy, z1 in ((0.0, 5.0), (MG_WELL_IN, 0.0)):
+                body = body.cut(cyl((MGR_WHEEL_X, yw - s * dy, -300), WHEEL_D + 4, 300 + mg_z + z1, (0, 0, 1)))
+            body = body.cut(cyl((MGR_WHEEL_X, yw, -300), 8.0, 300 + mg_z + 6.7, (0, 0, 1)))   # bout d'essieu
+        else:
+            body = body.cut(cyl((MG_X - 9, s * MG_Y, mg_z), PIVOT_D, 18, (1, 0, 0)))          # axe
+            y0, y1 = sorted((s * (MG_Y - 2), s * (MG_Y + mg_leg)))
+            body = body.cut(box(MG_X - 2, MG_X + 2, y0, y1, -300, mg_z + 1.5))                # rainure de jambe
+            # puits : la roue rentrée est couchée, centrée à la hauteur du pivot
+            body = body.cut(cyl((MG_X, yw, -300), WHEEL_D + 2, 300 + mg_z + WHEEL_W / 2 + 1, (0, 0, 1)))
+            body = body.cut(cyl((MG_X, yw - s * MG_WELL_IN, -300), WHEEL_D + 2, 300 + mg_z, (0, 0, 1)))
         for (xa, xb), ys_, z1 in ((MGS_X, MGS_BODY_Y, MGS_Z[1]), (MGS_TAB_X, MGS_TAB_Y, MGS_Z[1]),
                                   (MGS_LINK_X, MGS_LINK_Y, MGS_LINK_Z)):
             y0, y1 = sorted((s * ys_[0], s * ys_[1]))

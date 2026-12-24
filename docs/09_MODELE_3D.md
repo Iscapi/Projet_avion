@@ -31,3 +31,28 @@ Marge ≈ 19 % avec le foyer simulé (463 mm), mais ≈ 9 % seulement avec l'anc
 - Cotes des servos (pattes, position de l'axe), de l'ESC et du nRF24 : estimées, à mesurer avant d'imprimer.
 - Collisions : contrôle rapide, articulation par articulation, sans contact trouvé. Le contrôle exact n'a pas abouti.
 - Tracé des câbles indicatif.
+
+# Variante « servos dessus et train renforcé » (24/12/2026)
+
+Modèle interactif : https://claude.ai/artifact/5ffEvdLpaCBrRZCMcV9Ufv (onglet « Try it » pour les mouvements).
+Cellule : `MIRAGE_VARIANTE=dessus python cao/mirage50.py`. Sans cette variable, le script produit la version de base, inchangée.
+
+| Élément | Variante |
+|---|---|
+| Servos d'élevons | axe x 517, z −6,4, logement ouvert sur l'extrados ; bras 13 mm au servo, 14 mm au-dessus de la charnière ; ±22° → ±20° ; intrados lisse |
+| Jambes principales | corde à piano Ø2, 3 spires (Ø moyen 9), bras tiré ; roue à x 458 au lieu de 435 |
+| Paliers principaux | platine PETG collée dans l'aile (4 parois, 60 %), axe tenu devant et derrière la jambe, brides vissées M2 |
+| Train avant | jambe Ø2 à ressort, platine PETG avec berceau de servo, deux chapeaux vissés |
+| Hélice 7x4 repliable | porte-pales, pales articulées à 11 mm de l'axe, 0 à 88° vers l'arrière |
+
+## Résistance à l'atterrissage (estimations)
+Hypothèses : 430 g, descente à 1 m/s, limite élastique du fil 1 500 MPa.
+- Fil (calcul de poutre) : sur deux roues, 33 N et 6,6 mm de course par jambe, environ 1 030 MPa. Sur une seule roue, environ 1 450 MPa, donc à la limite. Limite sur deux roues : environ 1,45 m/s.
+- Platine (cas « une seule roue », 84 N au palier arrière) : facteur 2,85 pour une impression courante, mais 0,93 pour une impression mal soudée entre couches. À imprimer avec l'axe de roulis vertical, comme dans les STL.
+- Non vérifiés : aile en LW-PLA autour de la platine, collage, vis, soudure du demi-axe, train avant.
+
+## Points d'attention
+- Pales ouvertes, l'hélice descend sous le niveau des roues : la couper et la replier avant de toucher le sol, pales arrêtées à l'horizontale si possible.
+- Les roues et les platines reculent un peu le centrage (environ 2 mm, à recalculer).
+- Collisions : contrôle rapide de chaque articulation sans contact ; contrôle exact non fait.
+- Faire vérifier la conception par une personne compétente avant de voler.
