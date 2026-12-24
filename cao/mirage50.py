@@ -104,7 +104,13 @@ PLUG_X, PLUG_DY, PLUG_H = (505.0, 517.0), 12.0, 7.0   # logement des prises serv
 # Longeron (continu, sert aussi de clé), servos, fils
 SPAR_X, SPAR_HALF = 571.0, 207.0
 SPAR_Z_Y = 107.0           # envergure où l'axe du jonc est centré dans l'épaisseur
-SERVO_Y, SERVO_X, SERVO_DY, SERVO_DEPTH = 110.0, (500.0, 523.0), 22.0, 9.5   # servo 5 g couché
+# Servo d'élevon couché sur le flanc, axe de sortie selon y vers le saumon.
+# Logement à la taille SG90 (22,8 x 12,2 x 22,7 mm) ; un ES9051 s'y monte avec une cale imprimée.
+SERVO_Y = 110.0                                  # bout de la gaine de fils
+SERVO_X, SERVO_BODY_Y = (499.7, 523.3), (92.6, 116.4)
+SERVO_TAB_X, SERVO_TAB_Y = (494.6, 528.4), (107.6, 111.6)   # pattes de fixation
+SERVO_ARM_X, SERVO_ARM_Y = (506.0, 526.0), (116.0, 125.0)   # débattement du palonnier
+SERVO_H = 12.6                                   # hauteur utile, depuis l'intrados
 WIRE_X, WIRE_D, WIRE_Z_Y = 511.0, 5.0, 43.0
 
 # Goupilles d'alignement entre tronçons (Ø3, 2 x 10 mm)
@@ -126,10 +132,31 @@ PIVOT_D = 1.7                   # axe de pivot : corde à piano Ø1,5
 NOSE_GEAR_H = 49.0              # ventre -> sol au train avant
 MAIN_GEAR_H = 45.0              # ventre -> sol au train principal
 NG_X, NG_PIVOT_Z = 150.0, -6.0  # train avant : pivot (axe selon y), se replie vers l'avant
-NG_BLOCK_Y, NG_SLOT = (6.0, 12.0), 11.0
+NG_BLOCK_Y, NG_SLOT = (6.8, 12.0), 13.0   # rainure élargie : la jambe contourne la roue
 MG_X, MG_Y = 435.0, 48.0        # trains principaux : pivot (axe selon x), se replient vers le saumon
-MGS_X, MGS_Y, MGS_DY, MGS_DEPTH = (395.0, 418.0), 66.0, 22.0, 9.5   # servo de train dans l'aile
+# Servo de train ES9052MD (19,9 x 8,3 x 25,5 mm), axe vers l'arrière, longueur selon y
+MGS_X, MGS_Y = (393.5, 418.4), 68.0              # corps ; y = axe de sortie
+MGS_BODY_Y, MGS_Z = (63.0, 83.5), (-300.0, -5.5)
+MGS_TAB_X, MGS_TAB_Y = (410.0, 413.4), (59.4, 87.1)
+MGS_LINK_X, MGS_LINK_Y, MGS_LINK_Z = (418.0, 426.5), (42.0, 74.0), 0.8   # palonnier, tringle, levier
+NGS_BOX = (((155.3, 164.3), (-15.2, 0.0), (-7.0, 14.2)),    # servo de train avant (dégagements)
+           ((155.3, 166.0), (0.0, 17.5), (-7.0, 14.2)))    # côté palonnier et tringle
+MG_WELL_IN = 3.0                # puits de roue prolongé vers l'emplanture : la roue entre en biais
 MG_PLUG_X = (400.0, 412.0)
+
+# ----------------------------------------------------------------------------
+# VARIANTE « dessus » (MIRAGE_VARIANTE=dessus python3 mirage50.py) :
+#  - servos d'élevons logés et commandés par l'extrados (dessous lisse) ;
+#  - jambes de train imprimées en C (PETG), paliers rapportés en PETG.
+# ----------------------------------------------------------------------------
+DESSUS = os.environ.get("MIRAGE_VARIANTE", "") == "dessus"
+SERVO_TOP_Z = -12.7             # fond du logement de servo, ouvert vers le haut
+if DESSUS:
+    PIVOT_D = 2.2
+    NG_SLOT = 13.6
+    WING_CUT_X = 482.0          # jonction reculée : le puits de roue passe à x 446-470
+MGR_X, MGR_WHEEL_X = (426.6, 456.0), 458.0    # platine de train, essieu (bras tiré)
+MGR_Y, MGR_Z = (42.0, 53.7, 57.4), (0.8, -9.0)
 
 # Support moteur (moteur 22xx : 4 trous M3 en carré 16x16)
 MOUNT_D, MOUNT_T, SPIGOT_L = 32.0, 4.0, 8.0
@@ -465,8 +492,10 @@ def build():
     body = body.cut(cyl((WIRE_X, -SERVO_Y, zw), WIRE_D, 2 * SERVO_Y, (0, 1, 0)))
     zl = wing_z(sum(SERVO_X) / 2, SERVO_Y, False)
     for s in (1, -1):
-        y0 = s * SERVO_Y - SERVO_DY / 2
-        body = body.cut(box(SERVO_X[0], SERVO_X[1], y0, y0 + SERVO_DY, -300, zl + SERVO_DEPTH))
+        for (xa, xb), ys_ in ((SERVO_X, SERVO_BODY_Y), (SERVO_TAB_X, SERVO_TAB_Y), (SERVO_ARM_X, SERVO_ARM_Y)):
+            y0, y1 = sorted((s * ys_[0], s * ys_[1]))
+            body = body.cut(box(xa, xb, y0, y1, SERVO_TOP_Z, 300) if DESSUS
+                            else box(xa, xb, y0, y1, -300, zl + SERVO_H))
 
     # sortie d'antenne, perçage tube de Pitot, repères de centrage
     body = body.cut(cyl((ANTENNA_X, ANTENNA_Y, 0.0), ANTENNA_D, 100, (0, 0, 1)))
@@ -478,27 +507,50 @@ def build():
 
     # ---- train avant : paliers sur le plancher, puits ouvert sous le nez ----
     ng_leg = NG_PIVOT_Z - (FLAT_Z - NOSE_GEAR_H) - WHEEL_D / 2
-    for s in (1, -1):
+    for s in () if DESSUS else (1, -1):     # variante : paliers rapportés, collés sur le plancher
         y0, y1 = sorted((s * NG_BLOCK_Y[0], s * NG_BLOCK_Y[1]))
         body = body.fuse(box(NG_X - 5, NG_X + 5, y0, y1, FLAT_Z, NG_PIVOT_Z + 4).intersect(fuse_solid()))
-    body = body.cut(cyl((NG_X, -NG_BLOCK_Y[1] - 1, NG_PIVOT_Z), PIVOT_D, 2 * NG_BLOCK_Y[1] + 2, (0, 1, 0)))
+    if not DESSUS:
+        body = body.cut(cyl((NG_X, -NG_BLOCK_Y[1] - 1, NG_PIVOT_Z), PIVOT_D, 2 * NG_BLOCK_Y[1] + 2, (0, 1, 0)))
     body = body.cut(box(NG_X - ng_leg - WHEEL_D / 2 - 2, NG_X + 3, -NG_SLOT / 2, NG_SLOT / 2,
                         -300, NG_PIVOT_Z + WHEEL_D / 2 + 1.5))
+
+    if DESSUS:      # écrou de la roue avant, train rentré
+        body = body.cut(box(NG_X - ng_leg - 6, NG_X - ng_leg + 6, 0, 10.4, -300, NG_PIVOT_Z + 1))
+
+    # dégagement du servo de train avant : entaille l'avant des bossages de goupilles, pas la paroi
+    for (nx0, nx1), (ny0, ny1), (nz0, nz1) in NGS_BOX:
+        body = body.cut(box(nx0, nx1, ny0, ny1, nz0, nz1).intersect(bay))
 
     # ---- trains principaux : pivot dans l'aile, jambe et roue rentrent vers le saumon ----
     mg_z = wing_mid_z(MG_X, MG_Y)
     mg_leg = mg_z - (FLAT_Z - MAIN_GEAR_H) - WHEEL_D / 2
     zg = wing_mid_z(sum(MGS_X) / 2, JOINT_Y)
     for s in (1, -1):
-        body = body.cut(cyl((MG_X - 9, s * MG_Y, mg_z), PIVOT_D, 18, (1, 0, 0)))          # axe
-        y0, y1 = sorted((s * (MG_Y - 2), s * (MG_Y + mg_leg)))
-        body = body.cut(box(MG_X - 2, MG_X + 2, y0, y1, -300, mg_z + 1.5))                # rainure de jambe
+        def cut_y(xa, xb, ya, yb, z1):
+            ya, yb = sorted((s * ya, s * yb))
+            return box(xa, xb, ya, yb, -300, z1)
         yw = s * (MG_Y + mg_leg)
-        # puits : la roue rentrée est couchée, centrée à la hauteur du pivot
-        body = body.cut(cyl((MG_X, yw, -300), WHEEL_D + 2, 300 + mg_z + WHEEL_W / 2 + 1, (0, 0, 1)))
-        yc = s * MGS_Y
-        zl = max(wing_z(sum(MGS_X) / 2, MGS_Y, False), FLAT_Z)
-        body = body.cut(box(MGS_X[0], MGS_X[1], yc - MGS_DY / 2, yc + MGS_DY / 2, -300, zl + MGS_DEPTH))
+        if DESSUS:
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[1], MGR_Z[0]))          # platine : paliers
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[2], MGR_Z[1]))          # platine : renfort et vis
+            body = body.cut(cut_y(435.6, 446.8, MG_Y - 2.6, 72.0, mg_z + 4.9))    # col de la jambe
+            body = body.cut(cut_y(427.0, 447.2, 56.5, 90.0, mg_z + 4.9))          # ressort en C
+            body = body.cut(cut_y(427.0, 463.2, 68.0, 101.5, mg_z + 6.4))         # bras
+            for dy, z1 in ((0.0, 5.0), (MG_WELL_IN, 0.0)):
+                body = body.cut(cyl((MGR_WHEEL_X, yw - s * dy, -300), WHEEL_D + 4, 300 + mg_z + z1, (0, 0, 1)))
+            body = body.cut(cyl((MGR_WHEEL_X, yw, -300), 8.0, 300 + mg_z + 7.7, (0, 0, 1)))   # bout d'essieu
+        else:
+            body = body.cut(cyl((MG_X - 9, s * MG_Y, mg_z), PIVOT_D, 18, (1, 0, 0)))          # axe
+            y0, y1 = sorted((s * (MG_Y - 2), s * (MG_Y + mg_leg)))
+            body = body.cut(box(MG_X - 2, MG_X + 2, y0, y1, -300, mg_z + 1.5))                # rainure de jambe
+            # puits : la roue rentrée est couchée, centrée à la hauteur du pivot
+            body = body.cut(cyl((MG_X, yw, -300), WHEEL_D + 2, 300 + mg_z + WHEEL_W / 2 + 1, (0, 0, 1)))
+            body = body.cut(cyl((MG_X, yw - s * MG_WELL_IN, -300), WHEEL_D + 2, 300 + mg_z, (0, 0, 1)))
+        for (xa, xb), ys_, z1 in ((MGS_X, MGS_BODY_Y, MGS_Z[1]), (MGS_TAB_X, MGS_TAB_Y, MGS_Z[1]),
+                                  (MGS_LINK_X, MGS_LINK_Y, MGS_LINK_Z)):
+            y0, y1 = sorted((s * ys_[0], s * ys_[1]))
+            body = body.cut(box(xa, xb, y0, y1, -300, z1))
         y0, y1 = sorted((s * 16.0, s * MGS_Y))
         body = body.cut(box(sum(MGS_X) / 2 - 2.5, sum(MGS_X) / 2 + 2.5, y0, y1, zg - 2.5, zg + 2.5))  # fils
 
