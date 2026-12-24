@@ -63,8 +63,22 @@ Hypothèses : 430 g, descente à 1 m/s, PETG, 6 parois, 100 % de remplissage, ja
 ## Impression des jambes
 PETG (ou PA12), à plat dans l'orientation des STL, 6 parois, 100 % de remplissage, supports sous le moyeu. Pas de LW-PLA ni de PLA. En imprimer d'avance : ce sont des pièces d'usure.
 
+## Centrage estimé de la variante
+Masses estimées, batterie de 70 g centrée à x 218,5 : environ 403 g.
+
+| Cas | CG (mm) | Marge, foyer 434 | Marge, foyer 463 (simulation) |
+|---|---|---|---|
+| ES9051, train sorti | 403,5 | 10 % | 20 % |
+| ES9051, train rentré | 402,9 | 10 % | 20 % |
+| SG90, train sorti | 405,0 | 10 % | 19 % |
+| Cas lourd de l'arrière (SG90, moteur +5 g, cellule +15 %) | 410,5 | 8 % | 18 % |
+| ES9051 avec 5 g de lest à x 55 | 399,3 | 12 % | 21 % |
+| ES9051 avec 10 g de lest à x 55 | 395,1 | 13 % | 23 % |
+
+- Course de la batterie : 8 mm vers l'avant (bossages de goupilles), 3 mm vers l'arrière (support de l'ESP32). Elle ne déplace le CG que d'environ 1 mm pour 6 mm : le réglage se fait au lest.
+- Premier vol : viser un CG entre 395 et 398, à vérifier sur l'avion fini et pesé.
+
 ## Points d'attention
 - Pales ouvertes, l'hélice descend sous le niveau des roues : la couper et la replier avant de toucher le sol, pales arrêtées à l'horizontale si possible.
-- Les roues et les platines reculent un peu le centrage (environ 2 mm, à recalculer).
 - Collisions : contrôle rapide de chaque articulation sans contact ; contrôle exact non fait.
 - Faire vérifier la conception par une personne compétente avant de voler.
