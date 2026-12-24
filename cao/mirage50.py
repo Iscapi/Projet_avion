@@ -147,7 +147,7 @@ MG_PLUG_X = (400.0, 412.0)
 # ----------------------------------------------------------------------------
 # VARIANTE « dessus » (MIRAGE_VARIANTE=dessus python3 mirage50.py) :
 #  - servos d'élevons logés et commandés par l'extrados (dessous lisse) ;
-#  - trains à ressort en corde à piano Ø2, paliers rapportés en PETG.
+#  - jambes de train imprimées en C (PETG), paliers rapportés en PETG.
 # ----------------------------------------------------------------------------
 DESSUS = os.environ.get("MIRAGE_VARIANTE", "") == "dessus"
 SERVO_TOP_Z = -12.7             # fond du logement de servo, ouvert vers le haut
@@ -156,7 +156,7 @@ if DESSUS:
     NG_SLOT = 13.6
     WING_CUT_X = 482.0          # jonction reculée : le puits de roue passe à x 446-470
 MGR_X, MGR_WHEEL_X = (426.6, 456.0), 458.0    # platine de train, essieu (bras tiré)
-MGR_Y, MGR_Z = (42.0, 53.7, 62.2), (-1.3, -13.4)
+MGR_Y, MGR_Z = (42.0, 53.7, 57.4), (0.8, -9.0)
 
 # Support moteur (moteur 22xx : 4 trous M3 en carré 16x16)
 MOUNT_D, MOUNT_T, SPIGOT_L = 32.0, 4.0, 8.0
@@ -515,6 +515,9 @@ def build():
     body = body.cut(box(NG_X - ng_leg - WHEEL_D / 2 - 2, NG_X + 3, -NG_SLOT / 2, NG_SLOT / 2,
                         -300, NG_PIVOT_Z + WHEEL_D / 2 + 1.5))
 
+    if DESSUS:      # écrou de la roue avant, train rentré
+        body = body.cut(box(NG_X - ng_leg - 6, NG_X - ng_leg + 6, 0, 10.4, -300, NG_PIVOT_Z + 1))
+
     # dégagement du servo de train avant : entaille l'avant des bossages de goupilles, pas la paroi
     for (nx0, nx1), (ny0, ny1), (nz0, nz1) in NGS_BOX:
         body = body.cut(box(nx0, nx1, ny0, ny1, nz0, nz1).intersect(bay))
@@ -530,14 +533,13 @@ def build():
         yw = s * (MG_Y + mg_leg)
         if DESSUS:
             body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[1], MGR_Z[0]))          # platine : paliers
-            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[2], MGR_Z[1]))          # platine : semelle collée
-            body = body.cut(cut_y(*MGR_X, MGR_Y[0], 57.0, -9.0))                  # platine : renfort semelle/paliers
-            body = body.cut(cut_y(437.6, 444.6, MG_Y - 2, 72.0, mg_z + 1.6))      # jambe
-            body = body.cut(cut_y(437.6, 451.6, 68.5, 90.0, mg_z + 1.6))          # ressort
-            body = body.cut(cut_y(439.6, 460.0, 83.0, 97.0, mg_z + 1.6))          # bras
+            body = body.cut(cut_y(*MGR_X, MGR_Y[0], MGR_Y[2], MGR_Z[1]))          # platine : renfort et vis
+            body = body.cut(cut_y(435.6, 446.8, MG_Y - 2.6, 72.0, mg_z + 4.9))    # col de la jambe
+            body = body.cut(cut_y(427.0, 447.2, 56.5, 90.0, mg_z + 4.9))          # ressort en C
+            body = body.cut(cut_y(427.0, 463.2, 68.0, 101.5, mg_z + 6.4))         # bras
             for dy, z1 in ((0.0, 5.0), (MG_WELL_IN, 0.0)):
                 body = body.cut(cyl((MGR_WHEEL_X, yw - s * dy, -300), WHEEL_D + 4, 300 + mg_z + z1, (0, 0, 1)))
-            body = body.cut(cyl((MGR_WHEEL_X, yw, -300), 8.0, 300 + mg_z + 6.7, (0, 0, 1)))   # bout d'essieu
+            body = body.cut(cyl((MGR_WHEEL_X, yw, -300), 8.0, 300 + mg_z + 7.7, (0, 0, 1)))   # bout d'essieu
         else:
             body = body.cut(cyl((MG_X - 9, s * MG_Y, mg_z), PIVOT_D, 18, (1, 0, 0)))          # axe
             y0, y1 = sorted((s * (MG_Y - 2), s * (MG_Y + mg_leg)))

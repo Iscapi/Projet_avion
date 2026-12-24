@@ -40,16 +40,28 @@ Cellule : `MIRAGE_VARIANTE=dessus python cao/mirage50.py`. Sans cette variable, 
 | Élément | Variante |
 |---|---|
 | Servos d'élevons | axe x 517, z −6,4, logement ouvert sur l'extrados ; bras 13 mm au servo, 14 mm au-dessus de la charnière ; ±22° → ±20° ; intrados lisse |
-| Jambes principales | corde à piano Ø2, 3 spires (Ø moyen 9), bras tiré ; roue à x 458 au lieu de 435 |
-| Paliers principaux | platine PETG collée dans l'aile (4 parois, 60 %), axe tenu devant et derrière la jambe, brides vissées M2 |
-| Train avant | jambe Ø2 à ressort, platine PETG avec berceau de servo, deux chapeaux vissés |
+| Jambes principales | imprimées en PETG, lame en C de 12,4 mm de large et 5 mm d'épaisseur, environ 7 g ; tourillons Ø6 et levier d'un seul bloc ; roue à x 458 au lieu de 435 |
+| Âme des pivots | jonc carbone Ø3 collé dans les tourillons (32 mm, 25 mm à l'avant) |
+| Paliers principaux | platine PETG collée dans l'aile, brides vissées M2 x 8 : la jambe se démonte par-dessous |
+| Train avant | même principe, platine PETG avec berceau de servo, deux chapeaux vissés |
+| Axes de roue | vis M2 (classe 8.8) x 16 aux roues principales, x 14 à l'avant, écrou frein |
 | Hélice 7x4 repliable | porte-pales, pales articulées à 11 mm de l'axe, 0 à 88° vers l'arrière |
 
 ## Résistance à l'atterrissage (estimations)
-Hypothèses : 430 g, descente à 1 m/s, limite élastique du fil 1 500 MPa.
-- Fil (calcul de poutre) : sur deux roues, 33 N et 6,6 mm de course par jambe, environ 1 030 MPa. Sur une seule roue, environ 1 450 MPa, donc à la limite. Limite sur deux roues : environ 1,45 m/s.
-- Platine (cas « une seule roue », 84 N au palier arrière) : facteur 2,85 pour une impression courante, mais 0,93 pour une impression mal soudée entre couches. À imprimer avec l'axe de roulis vertical, comme dans les STL.
-- Non vérifiés : aile en LW-PLA autour de la platine, collage, vis, soudure du demi-axe, train avant.
+Hypothèses : 430 g, descente à 1 m/s, PETG, 6 parois, 100 % de remplissage, jambe imprimée à plat. Énergie absorbée par les seules jambes principales : environ 35 N par jambe sur deux roues, 49 N sur une seule.
+
+| Test | Charge | Facteur, impression courante | Facteur, impression mal soudée |
+|---|---|---|---|
+| Jambe principale, deux roues | 35 N | 2,0 (6 mm de course) | environ 1,0 |
+| Jambe principale, une roue | 60 N, soit plus que les 49 N calculés | 1,2 (11 mm de course) | 0,6 |
+| Jambe avant | 30 N | 2,5 | non relevé |
+| Platine principale | 81 N | 13 | non relevé |
+
+- Les deux tests de la jambe principale sont approximatifs : la pièce se déforme trop pour un calcul exact.
+- Non vérifiés : efforts de côté, levier et servo, vis d'axe de roue, collage, aile en LW-PLA, fatigue, froid.
+
+## Impression des jambes
+PETG (ou PA12), à plat dans l'orientation des STL, 6 parois, 100 % de remplissage, supports sous le moyeu. Pas de LW-PLA ni de PLA. En imprimer d'avance : ce sont des pièces d'usure.
 
 ## Points d'attention
 - Pales ouvertes, l'hélice descend sous le niveau des roues : la couper et la replier avant de toucher le sol, pales arrêtées à l'horizontale si possible.
